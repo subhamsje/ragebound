@@ -111,7 +111,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
     const completedLevels = state.completedLevels.includes(levelId)
       ? state.completedLevels
       : [...state.completedLevels, levelId];
-    const unlockedLevel = Math.max(state.unlockedLevel, Math.min(20, levelId + 1));
+    const unlockedLevel = Math.max(state.unlockedLevel, Math.min(120, levelId + 1));
     const prevBest = state.bestDeaths[levelId];
     const bestDeaths = {
       ...state.bestDeaths,
