@@ -19,12 +19,14 @@ import { useGameStore } from '../store/gameStore';
 import {
   fetchFriendRequests,
   fetchMessages,
+  fetchReactionsForMessages,
   findUserByUsername,
   getDmChannelId,
   respondToFriendRequest,
   sendFriendRequest,
   sendMessage,
   subscribeToChannel,
+  toggleMessageReaction,
   type ChatMessage,
   type FriendEntry,
   type FriendRequest,
@@ -136,6 +138,9 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
       if (active && msgs.length > 0) {
         setMessages(msgs);
         localStorage.setItem(cacheKey, JSON.stringify(msgs));
+        fetchReactionsForMessages(msgs.map((m) => m.id)).then((r) => {
+          if (active) setReactions(r);
+        });
       }
     });
     const unsub = subscribeToChannel(currentChannelId, (newMsg) => {
@@ -857,15 +862,18 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
                             <button
                               key={emoji}
                               type="button"
-                              onClick={() =>
+                              onClick={() => {
                                 setReactions((prev) => ({
                                   ...prev,
                                   [m.id]: {
                                     ...(prev[m.id] ?? {}),
                                     [emoji]: count + 1,
                                   },
-                                }))
-                              }
+                                }));
+                                if (cloudUser && !m.id.startsWith('temp-')) {
+                                  toggleMessageReaction(m.id, cloudUser.id, emoji);
+                                }
+                              }}
                               style={{
                                 fontSize: 11,
                                 padding: '2px 6px',

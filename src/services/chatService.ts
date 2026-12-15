@@ -175,3 +175,43 @@ export async function respondToFriendRequest(
     .eq('id', requestId);
   return !error;
 }
+
+export async function fetchReactionsForMessages(
+  messageIds: string[]
+): Promise<Record<string, Record<string, number>>> {
+  if (!supabase || messageIds.length === 0) return {};
+  const { data } = await supabase
+    .from('message_reactions')
+    .select('message_id, emoji')
+    .in('message_id', messageIds);
+
+  const map: Record<string, Record<string, number>> = {};
+  for (const row of data ?? []) {
+    if (!map[row.message_id]) map[row.message_id] = {};
+    map[row.message_id][row.emoji] = (map[row.message_id][row.emoji] ?? 0) + 1;
+  }
+  return map;
+}
+
+export async function toggleMessageReaction(
+  messageId: string,
+  userId: string,
+  emoji: string
+): Promise<void> {
+  if (!supabase) return;
+  const { data: existing } = await supabase
+    .from('message_reactions')
+    .select('id')
+    .eq('message_id', messageId)
+    .eq('user_id', userId)
+    .eq('emoji', emoji)
+    .maybeSingle();
+
+  if (existing) {
+    await supabase.from('message_reactions').delete().eq('id', existing.id);
+  } else {
+    await supabase
+      .from('message_reactions')
+      .insert({ message_id: messageId, user_id: userId, emoji });
+  }
+}
