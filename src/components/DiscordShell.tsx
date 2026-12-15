@@ -205,20 +205,17 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
         <div className="sidebar-scroll">
           {activeView === 'dms' ? (
             <>
-              <div className="sidebar-section-label">ADD FRIEND BY USERNAME</div>
-              <form onSubmit={handleAddFriend} className="add-friend-form">
-                <input
-                  type="text"
-                  placeholder="Enter username..."
-                  value={friendInput}
-                  onChange={(e) => setFriendInput(e.target.value)}
-                  className="friend-input"
-                />
-                <button type="submit" className="friend-add-btn" title="Add Friend">
-                  <UserPlus size={15} />
-                </button>
-              </form>
-              {friendError && <div className="friend-error">{friendError}</div>}
+              <button
+                type="button"
+                className={`channel-item ${!activeDm ? 'active' : ''}`}
+                onClick={() => {
+                  setActiveDm(null);
+                  setMobileSidebarOpen(false);
+                }}
+              >
+                <Users size={16} />
+                <span>Friends</span>
+              </button>
 
               <div className="sidebar-section-label" style={{ marginTop: 14 }}>
                 DIRECT MESSAGES
