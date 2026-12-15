@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { audioSystem } from '../game/systems/AudioSystem';
+import { saveCloudProgress, type CloudProgress } from '../services/cloudSave';
 
 export type ScreenType = 'menu' | 'playing' | 'levels' | 'settings';
 
@@ -48,6 +49,9 @@ interface GameStore extends PersistedData {
   isPaused: boolean;
   isLevelComplete: boolean;
   lastClearTime: number;
+  cloudUser: { id: string; username: string } | null;
+
+  setCloudUser: (user: { id: string; username: string } | null, cloudData?: CloudProgress | null) => void;
 
   setScreen: (screen: ScreenType) => void;
   startLevel: (levelId: number) => void;
@@ -73,6 +77,25 @@ export const useGameStore = create<GameStore>((set, get) => ({
   isPaused: false,
   isLevelComplete: false,
   lastClearTime: 0,
+  cloudUser: null,
+
+  setCloudUser: (user, cloudData) => {
+    if (cloudData) {
+      const state = get();
+      const merged: PersistedData = {
+        unlockedLevel: Math.max(state.unlockedLevel, cloudData.unlockedLevel),
+        completedLevels: Array.from(new Set([...state.completedLevels, ...cloudData.completedLevels])),
+        totalDeaths: Math.max(state.totalDeaths, cloudData.totalDeaths),
+        bestDeaths: { ...cloudData.bestDeaths, ...state.bestDeaths },
+        muted: state.muted,
+        musicEnabled: state.musicEnabled,
+      };
+      writeSave(merged);
+      set({ ...merged, cloudUser: user, currentLevelId: merged.unlockedLevel });
+    } else {
+      set({ cloudUser: user });
+    }
+  },
 
   setScreen: (screen) => set({ screen, isPaused: false, isLevelComplete: false }),
 
@@ -126,6 +149,15 @@ export const useGameStore = create<GameStore>((set, get) => ({
       muted: state.muted,
       musicEnabled: state.musicEnabled,
     });
+
+    if (state.cloudUser) {
+      saveCloudProgress(state.cloudUser.id, state.cloudUser.username, {
+        unlockedLevel,
+        completedLevels,
+        totalDeaths: state.totalDeaths,
+        bestDeaths,
+      }).catch(() => {});
+    }
 
     set({
       unlockedLevel,

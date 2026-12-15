@@ -1,6 +1,7 @@
-import React from 'react';
-import { Grid, Play, Settings, Skull, Volume2, VolumeX } from 'lucide-react';
+import React, { useState } from 'react';
+import { Grid, Play, Settings, Skull, User, Volume2, VolumeX } from 'lucide-react';
 import { useGameStore } from '../store/gameStore';
+import { AccountModal } from './AccountModal';
 
 export const MainMenu: React.FC = () => {
   const unlockedLevel = useGameStore((s) => s.unlockedLevel);
@@ -10,6 +11,8 @@ export const MainMenu: React.FC = () => {
   const startLevel = useGameStore((s) => s.startLevel);
   const setScreen = useGameStore((s) => s.setScreen);
   const toggleMute = useGameStore((s) => s.toggleMute);
+  const cloudUser = useGameStore((s) => s.cloudUser);
+  const [showAccount, setShowAccount] = useState(false);
 
   return (
     <div className="menu-screen">
@@ -52,6 +55,15 @@ export const MainMenu: React.FC = () => {
             <span>Select Level</span>
           </button>
 
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={() => setShowAccount(true)}
+          >
+            <User size={18} />
+            <span>{cloudUser ? `Account: ${cloudUser.username}` : 'Cloud Save (Sign In)'}</span>
+          </button>
+
           <div className="menu-row">
             <button
               type="button"
@@ -76,6 +88,7 @@ export const MainMenu: React.FC = () => {
           <span>Desktop: A/D or Arrows to Move • Space/W/Up to Jump • R Restart • ESC Pause</span>
         </div>
       </div>
+      {showAccount && <AccountModal onClose={() => setShowAccount(false)} />}
     </div>
   );
 };

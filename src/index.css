@@ -571,3 +571,18 @@ button {
   color: var(--muted);
   line-height: 1.45;
 }
+
+.auth-input {
+  width: 100%;
+  padding: 11px 13px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 14px;
+  outline: none;
+}
+
+.auth-input:focus {
+  border-color: var(--accent);
+}
