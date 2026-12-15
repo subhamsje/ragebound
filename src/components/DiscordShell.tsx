@@ -5,6 +5,7 @@ import {
   Menu,
   MessageSquare,
   Send,
+  Smile,
   UserPlus,
   Users,
   X,
@@ -52,7 +53,10 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState('');
   const [showAuth, setShowAuth] = useState(false);
+  const [showStickers, setShowStickers] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+
+  const STICKERS = ['☕', '⚡', '🔥', '💀', '😈', '🚀', '💯', '🎉'];
 
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
 
@@ -152,7 +156,7 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
       {/* Channels & Friends Sidebar */}
       <aside className={`channel-sidebar ${mobileSidebarOpen ? 'open' : ''}`}>
         <div className="sidebar-header">
-          <span>RAGEBOUND HUB</span>
+          <span>DIGITAL CAFFEINE · DC</span>
           <button
             type="button"
             className="icon-btn mobile-only-btn"
@@ -317,7 +321,48 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
               <div ref={messagesEndRef} />
             </div>
 
-            <form onSubmit={handleSend} className="chat-input-bar">
+            <form onSubmit={handleSend} className="chat-input-bar" style={{ position: 'relative' }}>
+              {showStickers && (
+                <div className="sticker-picker">
+                  {STICKERS.map((s) => (
+                    <button
+                      key={s}
+                      type="button"
+                      className="sticker-btn"
+                      onClick={async () => {
+                        setShowStickers(false);
+                        if (!cloudUser) {
+                          setShowAuth(true);
+                          return;
+                        }
+                        const sent = await sendMessage(
+                          currentChannelId,
+                          cloudUser.id,
+                          cloudUser.username,
+                          s
+                        );
+                        if (sent) {
+                          setMessages((prev) =>
+                            prev.some((m) => m.id === sent.id) ? prev : [...prev, sent]
+                          );
+                        }
+                      }}
+                    >
+                      {s}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <button
+                type="button"
+                className="chat-send-btn"
+                style={{ background: '#171e2e' }}
+                onClick={() => setShowStickers((v) => !v)}
+                aria-label="Stickers"
+                title="Stickers"
+              >
+                <Smile size={18} />
+              </button>
               <input
                 type="text"
                 placeholder={

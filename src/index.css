@@ -922,6 +922,35 @@ button {
   justify-content: center;
 }
 
+.sticker-picker {
+  position: absolute;
+  bottom: 66px;
+  left: 16px;
+  background: #0d111a;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  border-radius: 12px;
+  padding: 8px;
+  display: flex;
+  gap: 6px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+  z-index: 30;
+}
+
+.sticker-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: #141a29;
+  font-size: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sticker-btn:hover {
+  background: #1f2840;
+}
+
 .mobile-only-btn {
   display: none;
 }
