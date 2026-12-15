@@ -590,7 +590,7 @@ button {
 /* Discord-like Platform Layout */
 .discord-layout {
   width: 100%;
-  height: 100%;
+  height: 100dvh;
   display: flex;
   background: #07090f;
   overflow: hidden;
@@ -922,12 +922,13 @@ button {
 
 .chat-input {
   flex: 1;
+  min-width: 0;
   background: #171e2e;
   border: 1px solid rgba(148, 163, 184, 0.12);
   border-radius: 10px;
   padding: 12px 14px;
   color: var(--text);
-  font-size: 14px;
+  font-size: 16px;
   outline: none;
 }
 
@@ -991,21 +992,38 @@ button {
 
 @media (max-width: 768px) {
   .server-rail {
-    width: 54px;
+    width: 52px;
+    padding: 10px 0;
+  }
+
+  .rail-btn {
+    width: 40px;
+    height: 40px;
   }
 
   .channel-sidebar {
     position: fixed;
-    left: 54px;
+    left: 52px;
     top: 0;
     bottom: 0;
+    width: min(260px, calc(100vw - 52px));
     z-index: 40;
-    transform: translateX(-110%);
+    transform: translateX(-120%);
     transition: transform 0.2s ease;
+    box-shadow: 8px 0 30px rgba(0, 0, 0, 0.6);
   }
 
   .channel-sidebar.open {
     transform: translateX(0);
+  }
+
+  .chat-header {
+    padding: 0 10px;
+  }
+
+  .chat-input-bar {
+    padding: 10px;
+    gap: 8px;
   }
 
   .mobile-only-btn {
