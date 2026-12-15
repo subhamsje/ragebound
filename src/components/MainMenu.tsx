@@ -14,7 +14,6 @@ export const MainMenu: React.FC = () => {
   return (
     <div className="menu-screen">
       <div className="menu-card">
-        <div className="logo-badge">120 LEVELS OF PURE DECEPTION</div>
         <h1 className="game-logo">
           RAGE<span>BOUND</span>
         </h1>
