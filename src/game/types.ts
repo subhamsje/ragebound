@@ -75,7 +75,9 @@ export type TrapActionType =
   | 'drop_ceiling'
   | 'slide_wall'
   | 'activate_moving'
-  | 'reveal_hazard';
+  | 'reveal_hazard'
+  | 'flip_gravity'
+  | 'reverse_controls';
 
 export interface TrapConfig {
   id: string;
@@ -150,6 +152,8 @@ export interface PlayerState {
   scaleY: number;
   spawnX: number;
   spawnY: number;
+  gravityFlipped?: boolean;
+  controlsReversed?: boolean;
 }
 
 export interface GameCallbacks {

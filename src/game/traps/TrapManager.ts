@@ -38,18 +38,18 @@ export class TrapManager {
           trap.timer = trap.delay ?? 0;
           onTrapTrigger();
           if (trap.timer <= 0) {
-            this.executeAction(trap, platforms, hazards, door);
+            this.executeAction(trap, player, platforms, hazards, door);
             trap.state = trap.oneShot === false ? 'active' : 'done';
           }
         }
       } else if (trap.state === 'warning') {
         trap.timer -= dt;
         if (trap.timer <= 0) {
-          this.executeAction(trap, platforms, hazards, door);
+          this.executeAction(trap, player, platforms, hazards, door);
           trap.state = trap.oneShot === false ? 'active' : 'done';
         }
       } else if (trap.state === 'active') {
-        this.executeAction(trap, platforms, hazards, door);
+        this.executeAction(trap, player, platforms, hazards, door);
       }
     }
   }
@@ -90,6 +90,7 @@ export class TrapManager {
 
   private executeAction(
     trap: TrapRuntime,
+    player: PlayerState,
     platforms: PlatformEntity[],
     hazards: HazardEntity[],
     door: DoorEntity
@@ -145,6 +146,15 @@ export class TrapManager {
         if (p) {
           p.triggered = true;
         }
+        break;
+      }
+      case 'flip_gravity': {
+        player.gravityFlipped = !player.gravityFlipped;
+        player.vy = 0;
+        break;
+      }
+      case 'reverse_controls': {
+        player.controlsReversed = !player.controlsReversed;
         break;
       }
     }

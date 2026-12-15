@@ -227,11 +227,11 @@ export class Renderer {
     const bottomY = p.y + p.h;
 
     ctx.save();
-    ctx.translate(cx, bottomY);
-    ctx.scale(p.scaleX, p.scaleY);
+    ctx.translate(cx, p.gravityFlipped ? p.y : bottomY);
+    ctx.scale(p.scaleX, p.gravityFlipped ? -p.scaleY : p.scaleY);
 
-    // Body
-    ctx.fillStyle = '#ffa502';
+    // Body (turns purple if controls are reversed)
+    ctx.fillStyle = p.controlsReversed ? '#a55eea' : '#ffa502';
     ctx.fillRect(-p.w / 2, -p.h, p.w, p.h);
 
     // Subtle highlight

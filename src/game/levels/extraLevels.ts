@@ -208,6 +208,16 @@ export function generateExtraLevels(): LevelData[] {
       }
 
       platforms.push({ id: 'p-end', x: curX, y: curY, w: 220, h: 140 });
+      // Nightmare tier: reverse controls mid-level!
+      if (id > 80 && rng() < 0.6) {
+        traps.push({
+          id: 't-rev-ctrl',
+          trigger: 'enter_zone',
+          triggerZone: { x: 420, y: 120, w: 90, h: 320 },
+          targetId: 'player',
+          action: 'reverse_controls',
+        });
+      }
       levels.push({
         id,
         name: `${BRAIN_TWIST_TITLES[(id - 21) % BRAIN_TWIST_TITLES.length]} ${Math.floor((id - 21) / BRAIN_TWIST_TITLES.length) + 1}`,

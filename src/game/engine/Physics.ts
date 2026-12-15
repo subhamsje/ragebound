@@ -35,8 +35,9 @@ export function updatePlayerPhysics(
 ) {
   if (player.dead) return;
 
-  // Horizontal movement
-  const moveDir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+  // Horizontal movement (supports reversed controls trap)
+  const rawDir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+  const moveDir = player.controlsReversed ? -rawDir : rawDir;
   if (moveDir !== 0) {
     player.facing = moveDir as 1 | -1;
   }
@@ -69,9 +70,10 @@ export function updatePlayerPhysics(
     player.jumpBufferTimer = Math.max(0, player.jumpBufferTimer - dt);
   }
 
-  // Execute jump
+  // Execute jump (supports flipped gravity)
+  const gravSign = player.gravityFlipped ? -1 : 1;
   if (player.jumpBufferTimer > 0 && player.coyoteTimer > 0) {
-    player.vy = PHYSICS.JUMP_VELOCITY;
+    player.vy = PHYSICS.JUMP_VELOCITY * gravSign;
     player.onGround = false;
     player.coyoteTimer = 0;
     player.jumpBufferTimer = 0;
@@ -81,12 +83,15 @@ export function updatePlayerPhysics(
   }
 
   // Variable jump height
-  if (!input.jumpHeld && player.vy < -120) {
+  if (!input.jumpHeld && player.vy * gravSign < -120) {
     player.vy *= Math.pow(PHYSICS.JUMP_CUT_MULTIPLIER, dt * 16);
   }
 
   // Gravity
-  player.vy = Math.min(PHYSICS.MAX_FALL_SPEED, player.vy + PHYSICS.GRAVITY * dt);
+  player.vy = Math.max(
+    -PHYSICS.MAX_FALL_SPEED,
+    Math.min(PHYSICS.MAX_FALL_SPEED, player.vy + PHYSICS.GRAVITY * gravSign * dt)
+  );
 
   // Move X and resolve collisions
   player.x += player.vx * dt;
@@ -113,15 +118,25 @@ export function updatePlayerPhysics(
     if (rectsOverlap(player, p)) {
       if (player.vy > 0) {
         player.y = p.y - player.h;
-        if (!wasOnGround && player.vy > 180) {
-          player.scaleX = 1.22;
-          player.scaleY = 0.8;
-          onLand();
+        if (!player.gravityFlipped) {
+          if (!wasOnGround && player.vy > 180) {
+            player.scaleX = 1.22;
+            player.scaleY = 0.8;
+            onLand();
+          }
+          player.onGround = true;
         }
         player.vy = 0;
-        player.onGround = true;
       } else if (player.vy < 0) {
         player.y = p.y + p.h;
+        if (player.gravityFlipped) {
+          if (!wasOnGround && Math.abs(player.vy) > 180) {
+            player.scaleX = 1.22;
+            player.scaleY = 0.8;
+            onLand();
+          }
+          player.onGround = true;
+        }
         player.vy = 0;
       }
     }
