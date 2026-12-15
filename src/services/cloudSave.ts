@@ -12,14 +12,20 @@ function toPseudoEmail(username: string): string {
   return `${clean}@ragebound.local`;
 }
 
-export async function signUpWithUsername(username: string, password: string) {
+export async function signUpWithUsername(
+  username: string,
+  password: string,
+  email?: string
+) {
   if (!supabase) throw new Error('Cloud save is not configured.');
   const clean = username.trim();
   if (clean.length < 3) throw new Error('Username must be at least 3 characters.');
   if (password.length < 6) throw new Error('Password must be at least 6 characters.');
 
+  const authEmail = email && email.trim().includes('@') ? email.trim() : toPseudoEmail(clean);
+
   const { data, error } = await supabase.auth.signUp({
-    email: toPseudoEmail(clean),
+    email: authEmail,
     password,
     options: { data: { username: clean } },
   });
@@ -27,13 +33,52 @@ export async function signUpWithUsername(username: string, password: string) {
   return data.user;
 }
 
-export async function signInWithUsername(username: string, password: string) {
+export async function signInWithUsername(identifier: string, password: string) {
   if (!supabase) throw new Error('Cloud save is not configured.');
+  const trimmed = identifier.trim();
+  const authEmail = trimmed.includes('@') ? trimmed : toPseudoEmail(trimmed);
+
   const { data, error } = await supabase.auth.signInWithPassword({
-    email: toPseudoEmail(username),
+    email: authEmail,
     password,
   });
   if (error) throw error;
+  return data.user;
+}
+
+export async function sendPasswordOtp(email: string) {
+  if (!supabase) throw new Error('Cloud save is not configured.');
+  const cleanEmail = email.trim();
+  if (!cleanEmail.includes('@')) {
+    throw new Error('Please enter a valid Gmail / email address.');
+  }
+  const { error } = await supabase.auth.signInWithOtp({
+    email: cleanEmail,
+    options: { shouldCreateUser: false },
+  });
+  if (error) throw error;
+}
+
+export async function verifyOtpAndResetPassword(
+  email: string,
+  otp: string,
+  newPassword: string
+) {
+  if (!supabase) throw new Error('Cloud save is not configured.');
+  if (newPassword.length < 6) throw new Error('New password must be at least 6 characters.');
+
+  const { data, error } = await supabase.auth.verifyOtp({
+    email: email.trim(),
+    token: otp.trim(),
+    type: 'email',
+  });
+  if (error) throw error;
+
+  const { error: updateErr } = await supabase.auth.updateUser({
+    password: newPassword,
+  });
+  if (updateErr) throw updateErr;
+
   return data.user;
 }
 
