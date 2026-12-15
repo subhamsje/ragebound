@@ -5,6 +5,7 @@ import {
   ImagePlus,
   Menu,
   MessageSquare,
+  Plus,
   Send,
   Settings,
   Smile,
@@ -30,6 +31,16 @@ import {
 import { AccountModal } from './AccountModal';
 import { MobileLandscapePrompt } from './MobileLandscapePrompt';
 import { loadUserProfile, ProfileModal, type UserProfile } from './ProfileModal';
+import {
+  createChannel,
+  createInvite,
+  createServer,
+  fetchServerChannels,
+  fetchUserServers,
+  joinServerByInvite,
+  type ChannelRecord,
+  type ServerRecord,
+} from '../services/serverService';
 
 interface DiscordShellProps {
   children: React.ReactNode;
@@ -58,6 +69,14 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
   const [draft, setDraft] = useState('');
   const [showAuth, setShowAuth] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
+  const [showServerModal, setShowServerModal] = useState(false);
+  const [customServers, setCustomServers] = useState<ServerRecord[]>([]);
+  const [activeCustomServer, setActiveCustomServer] = useState<ServerRecord | null>(null);
+  const [customChannels, setCustomChannels] = useState<ChannelRecord[]>([]);
+  const [serverNameInput, setServerNameInput] = useState('');
+  const [inviteCodeInput, setInviteCodeInput] = useState('');
+  const [generatedInvite, setGeneratedInvite] = useState<string | null>(null);
+  const [newChannelName, setNewChannelName] = useState('');
   const [profile, setProfile] = useState<UserProfile>(() =>
     loadUserProfile(cloudUser?.username ?? 'Guest')
   );
@@ -133,7 +152,21 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
       setIncomingRequests(incoming);
       setFriends(list);
     });
+    fetchUserServers(cloudUser.id).then(setCustomServers);
   }, [cloudUser]);
+
+  useEffect(() => {
+    if (!activeCustomServer) {
+      setCustomChannels([]);
+      return;
+    }
+    fetchServerChannels(activeCustomServer.id).then((chs) => {
+      setCustomChannels(chs);
+      if (chs.length > 0) {
+        setActiveChannel(chs[0].id);
+      }
+    });
+  }, [activeCustomServer]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -290,14 +323,51 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
 
         <button
           type="button"
-          className={`rail-btn ${activeView === 'server' ? 'active' : ''}`}
+          className={`rail-btn ${activeView === 'server' && !activeCustomServer ? 'active' : ''}`}
           onClick={() => {
             setActiveDm(null);
+            setActiveCustomServer(null);
+            setActiveChannel('general');
             setActiveView('server');
           }}
           title="DC Public Server"
         >
           <MessageSquare size={22} />
+        </button>
+
+        {customServers.map((srv) => (
+          <button
+            key={srv.id}
+            type="button"
+            className={`rail-btn ${
+              activeView === 'server' && activeCustomServer?.id === srv.id ? 'active' : ''
+            }`}
+            onClick={() => {
+              setActiveDm(null);
+              setActiveCustomServer(srv);
+              setActiveView('server');
+            }}
+            title={srv.name}
+            style={{ fontWeight: 800, fontSize: 15 }}
+          >
+            {srv.name[0]?.toUpperCase() ?? 'S'}
+          </button>
+        ))}
+
+        <button
+          type="button"
+          className="rail-btn"
+          onClick={() => {
+            if (!cloudUser) {
+              setShowAuth(true);
+              return;
+            }
+            setGeneratedInvite(null);
+            setShowServerModal(true);
+          }}
+          title="Create or Join Server"
+        >
+          <Plus size={22} />
         </button>
 
         <button
@@ -360,6 +430,68 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
                     <span>{f.friend_username}</span>
                   </button>
                 ))
+              )}
+            </>
+          ) : activeCustomServer ? (
+            <>
+              <div className="sidebar-section-label" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span>{activeCustomServer.name.toUpperCase()}</span>
+                <button
+                  type="button"
+                  className="icon-btn"
+                  style={{ width: 22, height: 22 }}
+                  title="Create Invite"
+                  onClick={async () => {
+                    if (!cloudUser) return;
+                    const code = await createInvite(activeCustomServer.id, cloudUser.id);
+                    if (code) setGeneratedInvite(code);
+                  }}
+                >
+                  <UserPlus size={12} />
+                </button>
+              </div>
+              {generatedInvite && (
+                <div style={{ fontSize: 11, color: 'var(--success)', padding: '2px 8px' }}>
+                  Invite: <strong>{generatedInvite}</strong>
+                </div>
+              )}
+              {customChannels.map((ch) => (
+                <button
+                  key={ch.id}
+                  type="button"
+                  className={`channel-item ${activeChannel === ch.id ? 'active' : ''}`}
+                  onClick={() => {
+                    setActiveChannel(ch.id);
+                    setMobileSidebarOpen(false);
+                  }}
+                >
+                  <Hash size={16} />
+                  <span>{ch.name}</span>
+                </button>
+              ))}
+              {cloudUser?.id === activeCustomServer.owner_id && (
+                <form
+                  className="add-friend-form"
+                  style={{ marginTop: 8 }}
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    if (!newChannelName.trim()) return;
+                    const ch = await createChannel(activeCustomServer.id, newChannelName);
+                    if (ch) {
+                      setCustomChannels((prev) => [...prev, ch]);
+                      setActiveChannel(ch.id);
+                      setNewChannelName('');
+                    }
+                  }}
+                >
+                  <input
+                    type="text"
+                    placeholder="+ New channel..."
+                    value={newChannelName}
+                    onChange={(e) => setNewChannelName(e.target.value)}
+                    className="friend-input"
+                  />
+                </form>
               )}
             </>
           ) : (
@@ -771,6 +903,84 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
           onClose={() => setShowProfile(false)}
           onSave={(p) => setProfile(p)}
         />
+      )}
+      {showServerModal && cloudUser && (
+        <div className="overlay-backdrop" role="dialog" aria-modal="true">
+          <div className="overlay-card" style={{ textAlign: 'left' }}>
+            <div className="screen-header">
+              <h2>Create or Join Server</h2>
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={() => setShowServerModal(false)}
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <form
+              style={{ display: 'flex', flexDirection: 'column', gap: 10 }}
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const srv = await createServer(
+                  serverNameInput,
+                  cloudUser.id,
+                  cloudUser.username
+                );
+                if (srv) {
+                  setCustomServers((prev) => [...prev, srv]);
+                  setActiveCustomServer(srv);
+                  setActiveView('server');
+                  setServerNameInput('');
+                  setShowServerModal(false);
+                }
+              }}
+            >
+              <input
+                type="text"
+                placeholder="New server name..."
+                value={serverNameInput}
+                onChange={(e) => setServerNameInput(e.target.value)}
+                className="auth-input"
+              />
+              <button type="submit" className="btn-primary">
+                Create Server
+              </button>
+            </form>
+            <div style={{ borderTop: '1px solid var(--border)', paddingTop: 12 }}>
+              <form
+                style={{ display: 'flex', gap: 8 }}
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const srv = await joinServerByInvite(
+                    inviteCodeInput,
+                    cloudUser.id,
+                    cloudUser.username
+                  );
+                  if (srv) {
+                    setCustomServers((prev) =>
+                      prev.some((s) => s.id === srv.id) ? prev : [...prev, srv]
+                    );
+                    setActiveCustomServer(srv);
+                    setActiveView('server');
+                    setInviteCodeInput('');
+                    setShowServerModal(false);
+                  }
+                }}
+              >
+                <input
+                  type="text"
+                  placeholder="Invite code (e.g. DC-XXXXXX)"
+                  value={inviteCodeInput}
+                  onChange={(e) => setInviteCodeInput(e.target.value)}
+                  className="auth-input"
+                />
+                <button type="submit" className="btn-secondary">
+                  Join
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
