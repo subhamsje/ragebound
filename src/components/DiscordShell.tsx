@@ -456,7 +456,7 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
       {/* Channels & Friends Sidebar */}
       <aside className={`channel-sidebar ${mobileSidebarOpen ? 'open' : ''}`}>
         <div className="sidebar-header">
-          <span>DIGITAL CAFFEINE · DC</span>
+          <span>CANDID</span>
           <button
             type="button"
             className="icon-btn mobile-only-btn"
@@ -1114,7 +1114,7 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
               </div>
               <h3 style={{ marginTop: 8, fontSize: 17 }}>{activeDm.friend_username}</h3>
               <p style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>
-                Direct Message • Digital Caffeine
+                Direct Message • Candid
               </p>
               <button
                 type="button"
