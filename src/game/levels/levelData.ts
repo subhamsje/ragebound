@@ -223,8 +223,8 @@ const BASE_LEVELS: LevelData[] = [
     checkpoints: [{ x: 580, y: 372, w: 24, h: 40 }],
     platforms: [
       { id: 'p1', x: 0, y: 412, w: 1200, h: 128 },
-      { id: 'c1', x: 280, y: 60, w: 120, h: 90 },
-      { id: 'c2', x: 760, y: 60, w: 140, h: 90 },
+      { id: 'c1', x: 280, y: 60, w: 120, h: 64 },
+      { id: 'c2', x: 760, y: 60, w: 140, h: 64 },
     ],
     hazards: [
       { id: 'h1', x: 470, y: 394, w: 56, h: 18, direction: 'up' },
@@ -237,7 +237,7 @@ const BASE_LEVELS: LevelData[] = [
         triggerZone: { x: 260, y: 200, w: 160, h: 220 },
         targetId: 'c1',
         action: 'drop_ceiling',
-        moveTo: { x: 280, y: 322 },
+        moveTo: { x: 280, y: 348 },
         speed: 520,
       },
       {
@@ -246,7 +246,7 @@ const BASE_LEVELS: LevelData[] = [
         triggerZone: { x: 740, y: 200, w: 180, h: 220 },
         targetId: 'c2',
         action: 'drop_ceiling',
-        moveTo: { x: 760, y: 322 },
+        moveTo: { x: 760, y: 348 },
         speed: 550,
       },
     ],
