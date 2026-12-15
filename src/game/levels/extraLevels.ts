@@ -85,6 +85,15 @@ export function generateExtraLevels(): LevelData[] {
         action: 'move_door',
         moveTo: { x: 100, y: 212 }, // Moves to upper-left perch!
       });
+      // Second troll: once you reach the perch, it slides to the right edge of the perch
+      traps.push({
+        id: 't-backtrack-door-2',
+        trigger: 'proximity',
+        triggerZone: { x: 85, y: 190, w: 60, h: 80 },
+        targetId: 'door',
+        action: 'move_door',
+        moveTo: { x: 145, y: 212 },
+      });
 
       levels.push({
         id,
@@ -244,6 +253,17 @@ export function generateExtraLevels(): LevelData[] {
       traps.push({ id: 't-fend', trigger: 'step_on', targetId: 'f-end', action: 'fall_platform', delay: 0.18 });
 
       platforms.push({ id: 'p-end', x: 950, y: 380, w: 220, h: 160 });
+      // Surprise ceiling drop right before the door
+      platforms.push({ id: 'ceil-end', x: 1020, y: 40, w: 65, h: 80 });
+      traps.push({
+        id: 't-ceil-end',
+        trigger: 'enter_zone',
+        triggerZone: { x: 1010, y: 120, w: 85, h: 260 },
+        targetId: 'ceil-end',
+        action: 'drop_ceiling',
+        moveTo: { x: 1020, y: 300 },
+        speed: 560,
+      });
       levels.push({
         id,
         name: `${BRAIN_TWIST_TITLES[(id - 21) % BRAIN_TWIST_TITLES.length]} ${Math.floor((id - 21) / BRAIN_TWIST_TITLES.length) + 1}`,
