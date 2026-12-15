@@ -98,11 +98,24 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
       setShowAuth(true);
       return;
     }
-    const text = draft;
+    const text = draft.trim();
     setDraft('');
+    const tempId = `temp-${Date.now()}`;
+    const optimistic: ChatMessage = {
+      id: tempId,
+      channel_id: currentChannelId,
+      sender_id: cloudUser.id,
+      sender_username: cloudUser.username,
+      content: text,
+      created_at: new Date().toISOString(),
+    };
+    setMessages((prev) => [...prev, optimistic]);
+
     const sent = await sendMessage(currentChannelId, cloudUser.id, cloudUser.username, text);
     if (sent) {
-      setMessages((prev) => (prev.some((m) => m.id === sent.id) ? prev : [...prev, sent]));
+      setMessages((prev) =>
+        prev.map((m) => (m.id === tempId ? sent : m))
+      );
     }
   };
 
