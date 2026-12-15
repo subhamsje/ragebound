@@ -96,7 +96,7 @@ export function App() {
                 </div>
               </div>
               <div className="overlay-actions">
-                {currentLevelId < 120 ? (
+                {currentLevelId < 20 ? (
                   <button
                     type="button"
                     className="btn-primary"
@@ -111,7 +111,7 @@ export function App() {
                     className="btn-primary"
                     onClick={() => setScreen('menu')}
                   >
-                    <span>You Beat All 120 Levels!</span>
+                    <span>You Beat All 20 Levels!</span>
                   </button>
                 )}
                 <button
