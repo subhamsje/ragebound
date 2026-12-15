@@ -213,13 +213,19 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
       content: text,
       created_at: new Date().toISOString(),
     };
-    setMessages((prev) => [...prev, optimistic]);
+    setMessages((prev) => {
+      const next = [...prev, optimistic];
+      localStorage.setItem(`ragebound_chat_${currentChannelId}`, JSON.stringify(next));
+      return next;
+    });
 
     const sent = await sendMessage(currentChannelId, cloudUser.id, cloudUser.username, text);
     if (sent) {
-      setMessages((prev) =>
-        prev.map((m) => (m.id === tempId ? sent : m))
-      );
+      setMessages((prev) => {
+        const next = prev.map((m) => (m.id === tempId ? sent : m));
+        localStorage.setItem(`ragebound_chat_${currentChannelId}`, JSON.stringify(next));
+        return next;
+      });
     }
   };
 
