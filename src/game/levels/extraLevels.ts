@@ -58,7 +58,7 @@ export function generateExtraLevels(): LevelData[] {
         const kind = rng() < 0.5 ? 'falling' : 'solid';
         platforms.push({ id: pid, x: curX, y: curY, w: 110, h: kind === 'falling' ? 22 : 128, kind });
         if (kind === 'falling') {
-          traps.push({ id: `tb-${s}`, trigger: 'step_on', targetId: pid, action: 'fall_platform', delay: 0.28 });
+          traps.push({ id: `tb-${s}`, trigger: 'step_on', targetId: pid, action: 'fall_platform', delay: 0.14 });
         } else {
           const hid = `hb-${s}`;
           hazards.push({ id: hid, x: curX + 35, y: curY - 18, w: 40, h: 18, direction: 'up', initiallyHidden: true });
@@ -125,7 +125,7 @@ export function generateExtraLevels(): LevelData[] {
       // High road (requires jumping up and timing falling + moving platforms)
       platforms.push({ id: 'hi-1', x: 220, y: 345, w: 90, h: 22 });
       platforms.push({ id: 'hi-2', x: 370, y: 285, w: 90, h: 22, kind: 'falling' });
-      traps.push({ id: 't-hi2', trigger: 'step_on', targetId: 'hi-2', action: 'fall_platform', delay: 0.22 });
+      traps.push({ id: 't-hi2', trigger: 'step_on', targetId: 'hi-2', action: 'fall_platform', delay: 0.14 });
       platforms.push({
         id: 'hi-3',
         x: 520,
@@ -183,7 +183,7 @@ export function generateExtraLevels(): LevelData[] {
         });
 
         if (isDisappear) {
-          traps.push({ id: `tc-${s}`, trigger: 'step_on', targetId: pid, action: 'disappear_platform', delay: 0.14 });
+          traps.push({ id: `tc-${s}`, trigger: 'step_on', targetId: pid, action: 'disappear_platform', delay: 0.08 });
         } else {
           // Ceiling drop above solid platform
           const cid = `c-ceil-${s}`;
@@ -260,7 +260,7 @@ export function generateExtraLevels(): LevelData[] {
       });
 
       platforms.push({ id: 'f-end', x: 800, y: 360, w: 90, h: 22, kind: 'falling' });
-      traps.push({ id: 't-fend', trigger: 'step_on', targetId: 'f-end', action: 'fall_platform', delay: 0.18 });
+      traps.push({ id: 't-fend', trigger: 'step_on', targetId: 'f-end', action: 'fall_platform', delay: 0.13 });
 
       platforms.push({ id: 'p-end', x: 950, y: 380, w: 220, h: 160 });
       // Surprise ceiling drop right before the door
