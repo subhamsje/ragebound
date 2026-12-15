@@ -288,7 +288,10 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
             <button
               type="button"
               className="user-bar"
-              onClick={() => setShowAuth(true)}
+              onClick={() => {
+                setMobileSidebarOpen(false);
+                setShowAuth(true);
+              }}
             >
               <div
                 className="user-avatar"
@@ -304,7 +307,10 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
             <button
               type="button"
               className="icon-btn"
-              onClick={() => setShowProfile(true)}
+              onClick={() => {
+                setMobileSidebarOpen(false);
+                setShowProfile(true);
+              }}
               title="Customize Profile"
               aria-label="Customize Profile"
             >
