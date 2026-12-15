@@ -318,6 +318,82 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
       <div className="discord-main">
         {activeView === 'game' ? (
           <div className="embedded-game-wrap">{children}</div>
+        ) : activeView === 'dms' && !activeDm ? (
+          <div className="chat-container">
+            <header className="chat-header">
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <button
+                  type="button"
+                  className="icon-btn mobile-only-btn"
+                  onClick={() => setMobileSidebarOpen(true)}
+                >
+                  <Menu size={18} />
+                </button>
+                <Users size={18} />
+                <strong>Friends</strong>
+              </div>
+              <button
+                type="button"
+                className="btn-primary"
+                style={{ padding: '7px 12px', fontSize: 13 }}
+                onClick={() => setActiveView('game')}
+              >
+                <Gamepad2 size={15} />
+                <span>Play Game</span>
+              </button>
+            </header>
+
+            <div className="chat-messages">
+              <div style={{ maxWidth: 520, width: '100%', margin: '12px auto', display: 'flex', flexDirection: 'column', gap: 14 }}>
+                <h3 style={{ fontSize: 15, color: 'var(--text)' }}>Add Friend</h3>
+                <form onSubmit={handleAddFriend} style={{ display: 'flex', gap: 8 }}>
+                  <input
+                    type="text"
+                    placeholder="Enter a username to add..."
+                    value={friendInput}
+                    onChange={(e) => setFriendInput(e.target.value)}
+                    className="chat-input"
+                  />
+                  <button type="submit" className="btn-primary" style={{ padding: '0 16px' }}>
+                    <UserPlus size={16} />
+                    <span>Add</span>
+                  </button>
+                </form>
+                {friendError && <div className="friend-error">{friendError}</div>}
+
+                <h3 style={{ fontSize: 13, color: 'var(--muted)', marginTop: 8 }}>
+                  ALL FRIENDS — {friends.length}
+                </h3>
+                {friends.length === 0 ? (
+                  <div className="chat-empty" style={{ margin: '24px 0' }}>
+                    No friends added yet. Enter a username above to start a private DM!
+                  </div>
+                ) : (
+                  friends.map((f) => (
+                    <button
+                      key={f.friend_id}
+                      type="button"
+                      className="channel-item"
+                      style={{
+                        background: '#131826',
+                        padding: '12px 14px',
+                        justifyContent: 'space-between',
+                      }}
+                      onClick={() => setActiveDm(f)}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                        <div className="msg-avatar" style={{ width: 32, height: 32, fontSize: 13 }}>
+                          {f.friend_username[0]?.toUpperCase() ?? '?'}
+                        </div>
+                        <strong style={{ color: 'var(--text)' }}>{f.friend_username}</strong>
+                      </div>
+                      <MessageSquare size={16} />
+                    </button>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
         ) : (
           <div className="chat-container">
             <header className="chat-header">
