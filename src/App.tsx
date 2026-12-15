@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowRight, Home, Play, RotateCcw, Trophy } from 'lucide-react';
 import { useGameStore } from './store/gameStore';
+import { supabase } from './lib/supabase';
+import { fetchCloudProgress } from './services/cloudSave';
 import { MainMenu } from './components/MainMenu';
 import { LevelSelector } from './components/LevelSelector';
 import { SettingsMenu } from './components/SettingsMenu';
@@ -22,6 +24,20 @@ export function App() {
   const startLevel = useGameStore((s) => s.startLevel);
 
   const [restartSignal, setRestartSignal] = useState(0);
+
+  useEffect(() => {
+    if (!supabase) return;
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
+      if (session?.user) {
+        const uname =
+          (session.user.user_metadata?.username as string) ||
+          session.user.email?.split('@')[0] ||
+          'Player';
+        const progress = await fetchCloudProgress(session.user.id);
+        useGameStore.getState().setCloudUser({ id: session.user.id, username: uname }, progress);
+      }
+    });
+  }, []);
 
   const handleRestart = () => {
     setPaused(false);
