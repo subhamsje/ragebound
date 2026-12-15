@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   Gamepad2,
   Hash,
+  ImagePlus,
   Menu,
   MessageSquare,
   Send,
@@ -59,9 +60,17 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
     loadUserProfile(cloudUser?.username ?? 'Guest')
   );
   const [showStickers, setShowStickers] = useState(false);
+  const [showGifs, setShowGifs] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const STICKERS = ['☕', '⚡', '🔥', '💀', '😈', '🚀', '💯', '🎉'];
+  const GIFS = [
+    'https://media.giphy.com/media/l0MYt5jPR6QX5pnqM/giphy.gif',
+    'https://media.giphy.com/media/3o7abKhOpu0NwenH3O/giphy.gif',
+    'https://media.giphy.com/media/ICOgUNjpvO0PC/giphy.gif',
+    'https://media.giphy.com/media/26ufdipQqU2lhNA4g/giphy.gif',
+  ];
 
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
 
@@ -106,6 +115,54 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
+
+  const sendQuickContent = async (content: string) => {
+    if (!cloudUser) {
+      setShowAuth(true);
+      return;
+    }
+    const tempId = `temp-${Date.now()}`;
+    const optimistic: ChatMessage = {
+      id: tempId,
+      channel_id: currentChannelId,
+      sender_id: cloudUser.id,
+      sender_username: cloudUser.username,
+      content,
+      created_at: new Date().toISOString(),
+    };
+    setMessages((prev) => [...prev, optimistic]);
+    const sent = await sendMessage(currentChannelId, cloudUser.id, cloudUser.username, content);
+    if (sent) {
+      setMessages((prev) => prev.map((m) => (m.id === tempId ? sent : m)));
+    }
+  };
+
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const maxW = 540;
+        const scale = img.width > maxW ? maxW / img.width : 1;
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext('2d');
+        ctx?.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
+        sendQuickContent(dataUrl);
+      };
+      img.src = reader.result as string;
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
+  const isImageContent = (text: string) =>
+    text.startsWith('data:image/') ||
+    /^https?:\/\/\S+\.(gif|png|jpe?g|webp)(\?\S*)?$/i.test(text.trim());
 
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -514,7 +571,15 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
                           })}
                         </span>
                       </div>
-                      <p>{m.content}</p>
+                      {isImageContent(m.content) ? (
+                        <img
+                          src={m.content}
+                          alt="Shared media"
+                          className="chat-media-img"
+                        />
+                      ) : (
+                        <p>{m.content}</p>
+                      )}
                     </div>
                   </div>
                 ))
@@ -554,11 +619,67 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
                   ))}
                 </div>
               )}
+              {showGifs && (
+                <div className="sticker-picker" style={{ flexWrap: 'wrap', maxWidth: 260 }}>
+                  {GIFS.map((url) => (
+                    <button
+                      key={url}
+                      type="button"
+                      className="gif-btn"
+                      onClick={() => {
+                        setShowGifs(false);
+                        sendQuickContent(url);
+                      }}
+                    >
+                      <img src={url} alt="GIF" />
+                    </button>
+                  ))}
+                </div>
+              )}
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                style={{ display: 'none' }}
+                onChange={handleImageUpload}
+              />
               <button
                 type="button"
                 className="chat-send-btn"
                 style={{ background: '#171e2e' }}
-                onClick={() => setShowStickers((v) => !v)}
+                onClick={() => {
+                  if (!cloudUser) {
+                    setShowAuth(true);
+                    return;
+                  }
+                  fileInputRef.current?.click();
+                }}
+                aria-label="Upload Image"
+                title="Send Picture"
+              >
+                <ImagePlus size={18} />
+              </button>
+              <button
+                type="button"
+                className="chat-send-btn"
+                style={{ background: '#171e2e', fontSize: 11, fontWeight: 800 }}
+                onClick={() => {
+                  setShowStickers(false);
+                  setShowGifs((v) => !v);
+                }}
+                aria-label="GIFs"
+                title="Send GIF"
+              >
+                GIF
+              </button>
+              <button
+                type="button"
+                className="chat-send-btn"
+                style={{ background: '#171e2e' }}
+                onClick={() => {
+                  setShowGifs(false);
+                  setShowStickers((v) => !v);
+                }}
                 aria-label="Stickers"
                 title="Stickers"
               >
