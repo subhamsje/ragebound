@@ -38,7 +38,7 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
   const cloudUser = useGameStore((s) => s.cloudUser);
   const unlockedLevel = useGameStore((s) => s.unlockedLevel);
 
-  const [activeView, setActiveView] = useState<'chat' | 'game'>('chat');
+  const [activeView, setActiveView] = useState<'dms' | 'server' | 'game'>('server');
   const [activeChannel, setActiveChannel] = useState<string>('general');
   const [activeDm, setActiveDm] = useState<FriendEntry | null>(null);
   const [friends, setFriends] = useState<FriendEntry[]>(() => {
@@ -66,12 +66,17 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
 
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
 
-  const currentChannelId = activeDm && cloudUser
-    ? getDmChannelId(cloudUser.id, activeDm.friend_id)
-    : activeChannel;
+  const currentChannelId =
+    activeView === 'dms' && activeDm && cloudUser
+      ? getDmChannelId(cloudUser.id, activeDm.friend_id)
+      : activeChannel;
 
   useEffect(() => {
-    if (activeView !== 'chat') return;
+    if (activeView === 'game') return;
+    if (activeView === 'dms' && !activeDm) {
+      setMessages([]);
+      return;
+    }
     let active = true;
     fetchMessages(currentChannelId).then((msgs) => {
       if (active) setMessages(msgs);
@@ -143,7 +148,7 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
     }
     setFriendInput('');
     setActiveDm(found);
-    setActiveView('chat');
+    setActiveView('dms');
     setMobileSidebarOpen(false);
   };
 
@@ -153,14 +158,26 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
       <nav className="server-rail" aria-label="Servers">
         <button
           type="button"
-          className={`rail-btn ${activeView === 'chat' ? 'active' : ''}`}
-          onClick={() => setActiveView('chat')}
-          title="Community & DMs"
+          className={`rail-btn ${activeView === 'dms' ? 'active' : ''}`}
+          onClick={() => setActiveView('dms')}
+          title="Direct Messages (Friends Only)"
         >
-          <MessageSquare size={22} />
+          <Users size={22} />
         </button>
 
         <div className="rail-divider" />
+
+        <button
+          type="button"
+          className={`rail-btn ${activeView === 'server' ? 'active' : ''}`}
+          onClick={() => {
+            setActiveDm(null);
+            setActiveView('server');
+          }}
+          title="DC Public Server"
+        >
+          <MessageSquare size={22} />
+        </button>
 
         <button
           type="button"
@@ -186,66 +203,69 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
         </div>
 
         <div className="sidebar-scroll">
-          <div className="sidebar-section-label">TEXT CHANNELS</div>
-          {PUBLIC_CHANNELS.map((ch) => (
-            <button
-              key={ch.id}
-              type="button"
-              className={`channel-item ${
-                activeView === 'chat' && !activeDm && activeChannel === ch.id ? 'active' : ''
-              }`}
-              onClick={() => {
-                setActiveDm(null);
-                setActiveChannel(ch.id);
-                setActiveView('chat');
-                setMobileSidebarOpen(false);
-              }}
-            >
-              <Hash size={16} />
-              <span>{ch.name}</span>
-            </button>
-          ))}
+          {activeView === 'dms' ? (
+            <>
+              <div className="sidebar-section-label">ADD FRIEND BY USERNAME</div>
+              <form onSubmit={handleAddFriend} className="add-friend-form">
+                <input
+                  type="text"
+                  placeholder="Enter username..."
+                  value={friendInput}
+                  onChange={(e) => setFriendInput(e.target.value)}
+                  className="friend-input"
+                />
+                <button type="submit" className="friend-add-btn" title="Add Friend">
+                  <UserPlus size={15} />
+                </button>
+              </form>
+              {friendError && <div className="friend-error">{friendError}</div>}
 
-          <div className="sidebar-section-label" style={{ marginTop: 16 }}>
-            ADD FRIEND BY USERNAME
-          </div>
-          <form onSubmit={handleAddFriend} className="add-friend-form">
-            <input
-              type="text"
-              placeholder="Enter username..."
-              value={friendInput}
-              onChange={(e) => setFriendInput(e.target.value)}
-              className="friend-input"
-            />
-            <button type="submit" className="friend-add-btn" title="Add Friend">
-              <UserPlus size={15} />
-            </button>
-          </form>
-          {friendError && <div className="friend-error">{friendError}</div>}
-
-          <div className="sidebar-section-label" style={{ marginTop: 14 }}>
-            DIRECT MESSAGES
-          </div>
-          {friends.length === 0 ? (
-            <div className="empty-friends">No friends added yet.</div>
+              <div className="sidebar-section-label" style={{ marginTop: 14 }}>
+                DIRECT MESSAGES
+              </div>
+              {friends.length === 0 ? (
+                <div className="empty-friends">No friends added yet.</div>
+              ) : (
+                friends.map((f) => (
+                  <button
+                    key={f.friend_id}
+                    type="button"
+                    className={`channel-item ${
+                      activeDm?.friend_id === f.friend_id ? 'active' : ''
+                    }`}
+                    onClick={() => {
+                      setActiveDm(f);
+                      setMobileSidebarOpen(false);
+                    }}
+                  >
+                    <Users size={15} />
+                    <span>{f.friend_username}</span>
+                  </button>
+                ))
+              )}
+            </>
           ) : (
-            friends.map((f) => (
-              <button
-                key={f.friend_id}
-                type="button"
-                className={`channel-item ${
-                  activeView === 'chat' && activeDm?.friend_id === f.friend_id ? 'active' : ''
-                }`}
-                onClick={() => {
-                  setActiveDm(f);
-                  setActiveView('chat');
-                  setMobileSidebarOpen(false);
-                }}
-              >
-                <Users size={15} />
-                <span>{f.friend_username}</span>
-              </button>
-            ))
+            <>
+              <div className="sidebar-section-label">PUBLIC SERVER CHANNELS</div>
+              {PUBLIC_CHANNELS.map((ch) => (
+                <button
+                  key={ch.id}
+                  type="button"
+                  className={`channel-item ${
+                    activeView === 'server' && activeChannel === ch.id ? 'active' : ''
+                  }`}
+                  onClick={() => {
+                    setActiveDm(null);
+                    setActiveChannel(ch.id);
+                    setActiveView('server');
+                    setMobileSidebarOpen(false);
+                  }}
+                >
+                  <Hash size={16} />
+                  <span>{ch.name}</span>
+                </button>
+              ))}
+            </>
           )}
         </div>
 
