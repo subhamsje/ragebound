@@ -260,3 +260,20 @@ export async function markAllNotificationsRead(userId: string): Promise<void> {
     .eq('recipient_id', userId)
     .eq('is_read', false);
 }
+
+export async function fetchBlockedUserIds(blockerId: string): Promise<string[]> {
+  if (!supabase) return [];
+  const { data } = await supabase
+    .from('blocked_users')
+    .select('blocked_id')
+    .eq('blocker_id', blockerId);
+  return (data ?? []).map((r) => r.blocked_id as string);
+}
+
+export async function blockUser(blockerId: string, blockedId: string): Promise<boolean> {
+  if (!supabase) return false;
+  const { error } = await supabase
+    .from('blocked_users')
+    .upsert({ blocker_id: blockerId, blocked_id: blockedId }, { onConflict: 'blocker_id,blocked_id' });
+  return !error;
+}

@@ -18,7 +18,9 @@ import {
 } from 'lucide-react';
 import { useGameStore } from '../store/gameStore';
 import {
+  blockUser,
   createNotification,
+  fetchBlockedUserIds,
   fetchFriendRequests,
   fetchMessages,
   fetchNotifications,
@@ -95,6 +97,7 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
   const [notifications, setNotifications] = useState<NotificationRecord[]>([]);
   const [showNotifs, setShowNotifs] = useState(false);
+  const [blockedIds, setBlockedIds] = useState<string[]>([]);
   const [profile, setProfile] = useState<UserProfile>(() =>
     loadUserProfile(cloudUser?.username ?? 'Guest')
   );
@@ -190,6 +193,7 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
     loadFriends();
     fetchUserServers(cloudUser.id).then(setCustomServers);
     fetchNotifications(cloudUser.id).then(setNotifications);
+    fetchBlockedUserIds(cloudUser.id).then(setBlockedIds);
 
     if (!supabase) return;
     const ch = supabase
@@ -839,6 +843,7 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
                 </div>
               ) : (
                 messages
+                  .filter((m) => !blockedIds.includes(m.sender_id))
                   .filter((m) => !(activeView === 'dms' && hiddenDmIds.includes(m.id)))
                   .filter((m) =>
                     !searchQuery.trim()
@@ -1120,6 +1125,20 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
                 <Gamepad2 size={15} />
                 <span>Challenge in RAGEBOUND</span>
               </button>
+              {cloudUser && (
+                <button
+                  type="button"
+                  className="btn-danger"
+                  style={{ width: '100%', marginTop: 8, padding: '8px 12px', fontSize: 13 }}
+                  onClick={async () => {
+                    await blockUser(cloudUser.id, activeDm.friend_id);
+                    setBlockedIds((prev) => [...prev, activeDm.friend_id]);
+                    setActiveDm(null);
+                  }}
+                >
+                  <span>Block User</span>
+                </button>
+              )}
             </div>
           </aside>
         )}
