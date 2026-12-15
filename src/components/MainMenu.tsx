@@ -14,7 +14,7 @@ export const MainMenu: React.FC = () => {
   return (
     <div className="menu-screen">
       <div className="menu-card">
-        <div className="logo-badge">20 LEVELS OF PURE DECEPTION</div>
+        <div className="logo-badge">120 LEVELS OF PURE DECEPTION</div>
         <h1 className="game-logo">
           LEVEL<span>DEVIL</span>
         </h1>
@@ -25,7 +25,7 @@ export const MainMenu: React.FC = () => {
         <div className="menu-stats">
           <div className="stat-pill">
             <span>Cleared</span>
-            <strong>{completedLevels.length} / 20</strong>
+            <strong>{completedLevels.length} / 120</strong>
           </div>
           <div className="stat-pill">
             <Skull size={14} />

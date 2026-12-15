@@ -1,6 +1,7 @@
 import type { LevelData } from '../types';
+import { generateExtraLevels } from './extraLevels';
 
-export const LEVELS: LevelData[] = [
+const BASE_LEVELS: LevelData[] = [
   // ==================== TIER 1: TUTORIAL (1-5) ====================
   {
     id: 1,
@@ -681,3 +682,5 @@ export const LEVELS: LevelData[] = [
     ],
   },
 ];
+
+export const LEVELS: LevelData[] = [...BASE_LEVELS, ...generateExtraLevels()];

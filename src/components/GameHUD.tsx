@@ -19,7 +19,7 @@ export const GameHUD: React.FC<GameHUDProps> = ({ onRestart }) => {
   return (
     <header className="game-hud">
       <div className="hud-left">
-        <span className="hud-badge">LVL {level.id}/20</span>
+        <span className="hud-badge">LVL {level.id}/120</span>
         <div className="hud-title-group">
           <span className="hud-level-name">{level.name}</span>
           <span className="hud-level-sub">{level.subtitle}</span>
