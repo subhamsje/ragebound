@@ -1,5 +1,5 @@
-import { PlatformEntity, PlayerState, Rect } from '../types';
-import { InputState } from '../systems/InputSystem';
+import type { PlatformEntity, PlayerState, Rect } from '../types';
+import type { InputState } from '../systems/InputSystem';
 
 export const PHYSICS = {
   FIXED_DT: 1 / 60,

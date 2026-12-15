@@ -1,4 +1,4 @@
-import {
+import type {
   CheckpointEntity,
   DoorEntity,
   GameCallbacks,
@@ -16,7 +16,6 @@ import { Renderer } from './Renderer';
 import { TrapManager } from '../traps/TrapManager';
 
 export class GameLoop {
-  private canvas: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D;
   private input: InputSystem;
   private particles = new ParticleSystem();
@@ -50,7 +49,6 @@ export class GameLoop {
     input: InputSystem,
     callbacks: GameCallbacks
   ) {
-    this.canvas = canvas;
     const context = canvas.getContext('2d');
     if (!context) {
       throw new Error('Could not initialize 2D canvas context');

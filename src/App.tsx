@@ -1,122 +1,142 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useState } from 'react';
+import { ArrowRight, Home, Play, RotateCcw, Trophy } from 'lucide-react';
+import { useGameStore } from './store/gameStore';
+import { MainMenu } from './components/MainMenu';
+import { LevelSelector } from './components/LevelSelector';
+import { SettingsMenu } from './components/SettingsMenu';
+import { GameHUD } from './components/GameHUD';
+import { GameCanvas } from './components/GameCanvas';
 
-function App() {
-  const [count, setCount] = useState(0)
+export function App() {
+  const screen = useGameStore((s) => s.screen);
+  const currentLevelId = useGameStore((s) => s.currentLevelId);
+  const levelDeaths = useGameStore((s) => s.levelDeaths);
+  const isPaused = useGameStore((s) => s.isPaused);
+  const isLevelComplete = useGameStore((s) => s.isLevelComplete);
+  const lastClearTime = useGameStore((s) => s.lastClearTime);
+
+  const setScreen = useGameStore((s) => s.setScreen);
+  const setPaused = useGameStore((s) => s.setPaused);
+  const startLevel = useGameStore((s) => s.startLevel);
+
+  const [restartSignal, setRestartSignal] = useState(0);
+
+  const handleRestart = () => {
+    setPaused(false);
+    setRestartSignal((n) => n + 1);
+  };
+
+  if (screen === 'menu') {
+    return <MainMenu />;
+  }
+
+  if (screen === 'levels') {
+    return <LevelSelector />;
+  }
+
+  if (screen === 'settings') {
+    return <SettingsMenu />;
+  }
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <div className="game-shell">
+      <GameHUD onRestart={handleRestart} />
+      <main className="game-stage">
+        <GameCanvas restartSignal={restartSignal} />
 
-      <div className="ticks"></div>
+        {isPaused && !isLevelComplete && (
+          <div className="overlay-backdrop">
+            <div className="overlay-card">
+              <h2>Paused</h2>
+              <div className="overlay-actions">
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={() => setPaused(false)}
+                >
+                  <Play size={18} />
+                  <span>Resume</span>
+                </button>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={handleRestart}
+                >
+                  <RotateCcw size={18} />
+                  <span>Restart Level</span>
+                </button>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => setScreen('menu')}
+                >
+                  <Home size={18} />
+                  <span>Main Menu</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
+        {isLevelComplete && (
+          <div className="overlay-backdrop">
+            <div className="overlay-card">
+              <div className="complete-icon">
+                <Trophy size={32} />
+              </div>
+              <h2>Level {currentLevelId} Cleared!</h2>
+              <div className="complete-stats">
+                <div>
+                  <span>Deaths</span>
+                  <strong>{levelDeaths}</strong>
+                </div>
+                <div>
+                  <span>Time</span>
+                  <strong>{lastClearTime.toFixed(1)}s</strong>
+                </div>
+              </div>
+              <div className="overlay-actions">
+                {currentLevelId < 20 ? (
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    onClick={() => startLevel(currentLevelId + 1)}
+                  >
+                    <span>Next Level</span>
+                    <ArrowRight size={18} />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    onClick={() => setScreen('menu')}
+                  >
+                    <span>You Beat All 20 Levels!</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => startLevel(currentLevelId)}
                 >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
+                  <RotateCcw size={18} />
+                  <span>Replay</span>
+                </button>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => setScreen('menu')}
                 >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+                  <Home size={18} />
+                  <span>Main Menu</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </main>
+    </div>
+  );
 }
 
-export default App
+export default App;

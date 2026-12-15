@@ -1,4 +1,4 @@
-import { LevelData } from '../types';
+import type { LevelData } from '../types';
 
 export const LEVELS: LevelData[] = [
   // ==================== TIER 1: TUTORIAL (1-5) ====================
