@@ -96,19 +96,32 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
       return;
     }
     let active = true;
+    const cacheKey = `ragebound_chat_${currentChannelId}`;
+    try {
+      const cached = localStorage.getItem(cacheKey);
+      if (cached) setMessages(JSON.parse(cached) as ChatMessage[]);
+    } catch {
+      // ignore
+    }
+
     fetchMessages(currentChannelId).then((msgs) => {
-      if (active) setMessages(msgs);
+      if (active && msgs.length > 0) {
+        setMessages(msgs);
+        localStorage.setItem(cacheKey, JSON.stringify(msgs));
+      }
     });
     const unsub = subscribeToChannel(currentChannelId, (newMsg) => {
-      setMessages((prev) =>
-        prev.some((m) => m.id === newMsg.id) ? prev : [...prev, newMsg]
-      );
+      setMessages((prev) => {
+        const next = prev.some((m) => m.id === newMsg.id) ? prev : [...prev, newMsg];
+        localStorage.setItem(cacheKey, JSON.stringify(next));
+        return next;
+      });
     });
     return () => {
       active = false;
       unsub();
     };
-  }, [currentChannelId, activeView]);
+  }, [currentChannelId, activeView, activeDm]);
 
   useEffect(() => {
     if (!cloudUser) {
@@ -140,10 +153,18 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
       content,
       created_at: new Date().toISOString(),
     };
-    setMessages((prev) => [...prev, optimistic]);
+    setMessages((prev) => {
+      const next = [...prev, optimistic];
+      localStorage.setItem(`ragebound_chat_${currentChannelId}`, JSON.stringify(next));
+      return next;
+    });
     const sent = await sendMessage(currentChannelId, cloudUser.id, cloudUser.username, content);
     if (sent) {
-      setMessages((prev) => prev.map((m) => (m.id === tempId ? sent : m)));
+      setMessages((prev) => {
+        const next = prev.map((m) => (m.id === tempId ? sent : m));
+        localStorage.setItem(`ragebound_chat_${currentChannelId}`, JSON.stringify(next));
+        return next;
+      });
     }
   };
 
