@@ -15,7 +15,6 @@ import {
 } from 'lucide-react';
 import { useGameStore } from '../store/gameStore';
 import {
-  deleteMessage,
   fetchFriendRequests,
   fetchMessages,
   findUserByUsername,
@@ -64,6 +63,14 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
   const [showStickers, setShowStickers] = useState(false);
   const [showGifs, setShowGifs] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [hiddenDmIds, setHiddenDmIds] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem('ragebound_deleted_for_me');
+      return raw ? (JSON.parse(raw) as string[]) : [];
+    } catch {
+      return [];
+    }
+  });
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const STICKERS = ['☕', '⚡', '🔥', '💀', '😈', '🚀', '💯', '🎉'];
@@ -558,7 +565,9 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
                   Say hello or challenge someone to beat Level {unlockedLevel}.
                 </div>
               ) : (
-                messages.map((m) => (
+                messages
+                  .filter((m) => !(activeView === 'dms' && hiddenDmIds.includes(m.id)))
+                  .map((m) => (
                   <div key={m.id} className="chat-msg">
                     <div className="msg-avatar">
                       {m.sender_username[0]?.toUpperCase() ?? '?'}
@@ -572,15 +581,19 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
                             minute: '2-digit',
                           })}
                         </span>
-                        {cloudUser?.id === m.sender_id && (
+                        {activeView === 'dms' && (
                           <button
                             type="button"
                             className="icon-btn"
                             style={{ width: 22, height: 22, marginLeft: 6 }}
-                            title="Delete message"
-                            onClick={async () => {
-                              setMessages((prev) => prev.filter((x) => x.id !== m.id));
-                              await deleteMessage(m.id);
+                            title="Delete for me"
+                            onClick={() => {
+                              const next = [...hiddenDmIds, m.id];
+                              setHiddenDmIds(next);
+                              localStorage.setItem(
+                                'ragebound_deleted_for_me',
+                                JSON.stringify(next)
+                              );
                             }}
                           >
                             <Trash2 size={12} />
