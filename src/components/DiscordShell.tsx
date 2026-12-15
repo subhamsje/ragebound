@@ -29,6 +29,7 @@ import {
   type FriendEntry,
   type FriendRequest,
 } from '../services/chatService';
+import { supabase } from '../lib/supabase';
 import { AccountModal } from './AccountModal';
 import { MobileLandscapePrompt } from './MobileLandscapePrompt';
 import { loadUserProfile, ProfileModal, type UserProfile } from './ProfileModal';
@@ -151,11 +152,30 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
       setIncomingRequests([]);
       return;
     }
-    fetchFriendRequests(cloudUser.id).then(({ incoming, friends: list }) => {
-      setIncomingRequests(incoming);
-      setFriends(list);
-    });
+    const loadFriends = () =>
+      fetchFriendRequests(cloudUser.id).then(({ incoming, friends: list }) => {
+        setIncomingRequests(incoming);
+        setFriends(list);
+      });
+
+    loadFriends();
     fetchUserServers(cloudUser.id).then(setCustomServers);
+
+    if (!supabase) return;
+    const ch = supabase
+      .channel(`friends:${cloudUser.id}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'friend_requests' },
+        () => {
+          loadFriends();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase?.removeChannel(ch);
+    };
   }, [cloudUser]);
 
   useEffect(() => {
@@ -553,7 +573,13 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
                 {(profile.displayName?.[0] ?? cloudUser?.username?.[0] ?? '?').toUpperCase()}
               </div>
               <div className="user-meta">
-                <strong>{cloudUser ? profile.displayName || cloudUser.username : 'Guest (Sign In)'}</strong>
+                <strong>
+                  {cloudUser
+                    ? profile.displayName && profile.displayName !== 'Guest'
+                      ? profile.displayName
+                      : cloudUser.username
+                    : 'Guest (Sign In)'}
+                </strong>
                 <span>{profile.status || `Level ${unlockedLevel}/120`}</span>
               </div>
             </button>
