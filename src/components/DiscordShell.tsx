@@ -90,7 +90,10 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
     }
     const text = draft;
     setDraft('');
-    await sendMessage(currentChannelId, cloudUser.id, cloudUser.username, text);
+    const sent = await sendMessage(currentChannelId, cloudUser.id, cloudUser.username, text);
+    if (sent) {
+      setMessages((prev) => (prev.some((m) => m.id === sent.id) ? prev : [...prev, sent]));
+    }
   };
 
   const handleAddFriend = async (e: React.FormEvent) => {
