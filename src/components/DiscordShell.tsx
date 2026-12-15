@@ -6,6 +6,7 @@ import {
   Menu,
   MessageSquare,
   Plus,
+  Search,
   Send,
   Settings,
   Smile,
@@ -77,6 +78,8 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
   const [inviteCodeInput, setInviteCodeInput] = useState('');
   const [generatedInvite, setGeneratedInvite] = useState<string | null>(null);
   const [newChannelName, setNewChannelName] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [reactions, setReactions] = useState<Record<string, Record<string, number>>>({});
   const [profile, setProfile] = useState<UserProfile>(() =>
     loadUserProfile(cloudUser?.username ?? 'Guest')
   );
@@ -709,15 +712,28 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
                 {activeDm ? <Users size={18} /> : <Hash size={18} />}
                 <strong>{activeDm ? activeDm.friend_username : activeChannel}</strong>
               </div>
-              <button
-                type="button"
-                className="btn-primary"
-                style={{ padding: '7px 12px', fontSize: 13 }}
-                onClick={() => setActiveView('game')}
-              >
-                <Gamepad2 size={15} />
-                <span>Play Game</span>
-              </button>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                  <Search size={14} style={{ position: 'absolute', left: 8, color: 'var(--muted)' }} />
+                  <input
+                    type="text"
+                    placeholder="Search..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="friend-input"
+                    style={{ paddingLeft: 26, width: 130 }}
+                  />
+                </div>
+                <button
+                  type="button"
+                  className="btn-primary"
+                  style={{ padding: '7px 12px', fontSize: 13 }}
+                  onClick={() => setActiveView('game')}
+                >
+                  <Gamepad2 size={15} />
+                  <span>Play Game</span>
+                </button>
+              </div>
             </header>
 
             <div className="chat-messages">
@@ -730,6 +746,12 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
               ) : (
                 messages
                   .filter((m) => !(activeView === 'dms' && hiddenDmIds.includes(m.id)))
+                  .filter((m) =>
+                    !searchQuery.trim()
+                      ? true
+                      : m.content.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                        m.sender_username.toLowerCase().includes(searchQuery.toLowerCase())
+                  )
                   .map((m) => (
                   <div key={m.id} className="chat-msg">
                     <div className="msg-avatar">
@@ -772,6 +794,35 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
                       ) : (
                         <p>{m.content}</p>
                       )}
+                      <div style={{ display: 'flex', gap: 4, marginTop: 4 }}>
+                        {['👍', '🔥', '💀'].map((emoji) => {
+                          const count = reactions[m.id]?.[emoji] ?? 0;
+                          return (
+                            <button
+                              key={emoji}
+                              type="button"
+                              onClick={() =>
+                                setReactions((prev) => ({
+                                  ...prev,
+                                  [m.id]: {
+                                    ...(prev[m.id] ?? {}),
+                                    [emoji]: count + 1,
+                                  },
+                                }))
+                              }
+                              style={{
+                                fontSize: 11,
+                                padding: '2px 6px',
+                                borderRadius: 6,
+                                background: count > 0 ? 'rgba(99,102,241,0.22)' : 'rgba(255,255,255,0.04)',
+                                border: '1px solid rgba(255,255,255,0.06)',
+                              }}
+                            >
+                              {emoji} {count > 0 ? count : ''}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
                   </div>
                 ))
