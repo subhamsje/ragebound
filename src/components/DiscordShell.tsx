@@ -57,7 +57,7 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
   const cloudUser = useGameStore((s) => s.cloudUser);
   const unlockedLevel = useGameStore((s) => s.unlockedLevel);
 
-  const [activeView, setActiveView] = useState<'dms' | 'server' | 'game'>('server');
+  const [activeView, setActiveView] = useState<'dms' | 'server' | 'game'>('dms');
   const [activeChannel, setActiveChannel] = useState<string>('general');
   const [activeDm, setActiveDm] = useState<FriendEntry | null>(null);
   const [friends, setFriends] = useState<FriendEntry[]>([]);
