@@ -38,9 +38,11 @@ import {
   createInvite,
   createServer,
   fetchServerChannels,
+  fetchServerMembers,
   fetchUserServers,
   joinServerByInvite,
   type ChannelRecord,
+  type ServerMemberRecord,
   type ServerRecord,
 } from '../services/serverService';
 
@@ -75,6 +77,7 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
   const [customServers, setCustomServers] = useState<ServerRecord[]>([]);
   const [activeCustomServer, setActiveCustomServer] = useState<ServerRecord | null>(null);
   const [customChannels, setCustomChannels] = useState<ChannelRecord[]>([]);
+  const [serverMembers, setServerMembers] = useState<ServerMemberRecord[]>([]);
   const [serverNameInput, setServerNameInput] = useState('');
   const [inviteCodeInput, setInviteCodeInput] = useState('');
   const [generatedInvite, setGeneratedInvite] = useState<string | null>(null);
@@ -195,6 +198,7 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
   useEffect(() => {
     if (!activeCustomServer) {
       setCustomChannels([]);
+      setServerMembers([]);
       return;
     }
     fetchServerChannels(activeCustomServer.id).then((chs) => {
@@ -203,6 +207,7 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
         setActiveChannel(chs[0].id);
       }
     });
+    fetchServerMembers(activeCustomServer.id).then(setServerMembers);
   }, [activeCustomServer]);
 
   useEffect(() => {
@@ -1065,6 +1070,26 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
                 <Gamepad2 size={15} />
                 <span>Challenge in RAGEBOUND</span>
               </button>
+            </div>
+          </aside>
+        )}
+        {activeView === 'server' && activeCustomServer && (
+          <aside className="dm-profile-panel" style={{ padding: 14 }}>
+            <div className="sidebar-section-label">
+              MEMBERS — {serverMembers.length}
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 8 }}>
+              {serverMembers.map((m) => (
+                <div key={m.user_id} className="channel-item" style={{ padding: '6px 8px' }}>
+                  <div className="msg-avatar" style={{ width: 28, height: 28, fontSize: 12 }}>
+                    {m.username[0]?.toUpperCase() ?? '?'}
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+                    <strong style={{ fontSize: 13, color: 'var(--text)' }}>{m.username}</strong>
+                    <span style={{ fontSize: 10, color: 'var(--accent)' }}>{m.role.toUpperCase()}</span>
+                  </div>
+                </div>
+              ))}
             </div>
           </aside>
         )}
