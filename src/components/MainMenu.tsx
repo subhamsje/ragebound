@@ -12,7 +12,15 @@ export const MainMenu: React.FC = () => {
   const setScreen = useGameStore((s) => s.setScreen);
   const toggleMute = useGameStore((s) => s.toggleMute);
   const cloudUser = useGameStore((s) => s.cloudUser);
-  const [showAccount, setShowAccount] = useState(false);
+  const [showAccount, setShowAccount] = useState(() => {
+    if (cloudUser) return false;
+    return sessionStorage.getItem('ragebound_auth_prompted') !== '1';
+  });
+
+  const handleCloseAccount = () => {
+    sessionStorage.setItem('ragebound_auth_prompted', '1');
+    setShowAccount(false);
+  };
 
   return (
     <div className="menu-screen">
@@ -88,7 +96,7 @@ export const MainMenu: React.FC = () => {
           <span>Desktop: A/D or Arrows to Move • Space/W/Up to Jump • R Restart • ESC Pause</span>
         </div>
       </div>
-      {showAccount && <AccountModal onClose={() => setShowAccount(false)} />}
+      {showAccount && <AccountModal onClose={handleCloseAccount} />}
     </div>
   );
 };
