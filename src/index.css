@@ -850,6 +850,26 @@ button {
   display: flex;
   gap: 12px;
   align-items: flex-start;
+  padding: 6px 10px;
+  border-radius: 10px;
+  transition: background 0.15s ease, transform 0.15s ease;
+  animation: msgSlideIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.chat-msg:hover {
+  background: rgba(99, 102, 241, 0.08);
+  transform: translateX(2px);
+}
+
+@keyframes msgSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 .msg-avatar {
@@ -934,6 +954,18 @@ button {
   gap: 6px;
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
   z-index: 30;
+  animation: pickerPop 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes pickerPop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 .sticker-btn {
@@ -945,10 +977,12 @@ button {
   display: flex;
   align-items: center;
   justify-content: center;
+  transition: transform 0.12s ease, background 0.12s ease;
 }
 
 .sticker-btn:hover {
   background: #1f2840;
+  transform: scale(1.18) rotate(-4deg);
 }
 
 .mobile-only-btn {
