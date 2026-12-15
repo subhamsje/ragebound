@@ -8,12 +8,14 @@ import {
   Send,
   Settings,
   Smile,
+  Trash2,
   UserPlus,
   Users,
   X,
 } from 'lucide-react';
 import { useGameStore } from '../store/gameStore';
 import {
+  deleteMessage,
   fetchFriendRequests,
   fetchMessages,
   findUserByUsername,
@@ -570,6 +572,20 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
                             minute: '2-digit',
                           })}
                         </span>
+                        {cloudUser?.id === m.sender_id && (
+                          <button
+                            type="button"
+                            className="icon-btn"
+                            style={{ width: 22, height: 22, marginLeft: 6 }}
+                            title="Delete message"
+                            onClick={async () => {
+                              setMessages((prev) => prev.filter((x) => x.id !== m.id));
+                              await deleteMessage(m.id);
+                            }}
+                          >
+                            <Trash2 size={12} />
+                          </button>
+                        )}
                       </div>
                       {isImageContent(m.content) ? (
                         <img

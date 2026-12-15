@@ -25,7 +25,7 @@ export async function fetchMessages(channelId: string): Promise<ChatMessage[]> {
     .select('*')
     .eq('channel_id', channelId)
     .order('created_at', { ascending: true })
-    .limit(60);
+    .limit(500);
 
   if (error || !data) return [];
   return data as ChatMessage[];
@@ -77,6 +77,15 @@ export function subscribeToChannel(
   return () => {
     supabase?.removeChannel(channel);
   };
+}
+
+export async function deleteMessage(messageId: string): Promise<boolean> {
+  if (!supabase) return false;
+  const { error } = await supabase
+    .from('chat_messages')
+    .delete()
+    .eq('id', messageId);
+  return !error;
 }
 
 export async function findUserByUsername(

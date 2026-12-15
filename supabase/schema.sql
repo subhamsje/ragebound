@@ -43,6 +43,10 @@ create policy "Authenticated users can send chat messages"
   on public.chat_messages for insert
   with check (auth.uid() = sender_id);
 
+create policy "Users can delete own messages"
+  on public.chat_messages for delete
+  using (auth.uid() = sender_id);
+
 alter publication supabase_realtime add table public.chat_messages;
 
 -- Friend requests (pending / accepted / declined)
