@@ -1008,13 +1008,17 @@ button {
     bottom: 0;
     width: min(260px, calc(100vw - 52px));
     z-index: 40;
-    transform: translateX(-120%);
-    transition: transform 0.2s ease;
+    transform: translateX(-100vw);
+    visibility: hidden;
+    pointer-events: none;
+    transition: transform 0.2s ease, visibility 0.2s ease;
     box-shadow: 8px 0 30px rgba(0, 0, 0, 0.6);
   }
 
   .channel-sidebar.open {
     transform: translateX(0);
+    visibility: visible;
+    pointer-events: auto;
   }
 
   .chat-header {
