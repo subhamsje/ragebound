@@ -5,6 +5,7 @@ import {
   Menu,
   MessageSquare,
   Send,
+  Settings,
   Smile,
   UserPlus,
   Users,
@@ -21,6 +22,7 @@ import {
   type FriendEntry,
 } from '../services/chatService';
 import { AccountModal } from './AccountModal';
+import { loadUserProfile, ProfileModal, type UserProfile } from './ProfileModal';
 
 interface DiscordShellProps {
   children: React.ReactNode;
@@ -53,6 +55,10 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState('');
   const [showAuth, setShowAuth] = useState(false);
+  const [showProfile, setShowProfile] = useState(false);
+  const [profile, setProfile] = useState<UserProfile>(() =>
+    loadUserProfile(cloudUser?.username ?? 'Guest')
+  );
   const [showStickers, setShowStickers] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
@@ -245,19 +251,33 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
             <span>Play RAGEBOUND</span>
           </button>
 
-          <button
-            type="button"
-            className="user-bar"
-            onClick={() => setShowAuth(true)}
-          >
-            <div className="user-avatar">
-              {(cloudUser?.username?.[0] ?? '?').toUpperCase()}
-            </div>
-            <div className="user-meta">
-              <strong>{cloudUser ? cloudUser.username : 'Guest (Sign In)'}</strong>
-              <span>Level {unlockedLevel}/120</span>
-            </div>
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+            <button
+              type="button"
+              className="user-bar"
+              onClick={() => setShowAuth(true)}
+            >
+              <div
+                className="user-avatar"
+                style={{ background: profile.avatarColor }}
+              >
+                {(profile.displayName?.[0] ?? cloudUser?.username?.[0] ?? '?').toUpperCase()}
+              </div>
+              <div className="user-meta">
+                <strong>{cloudUser ? profile.displayName || cloudUser.username : 'Guest (Sign In)'}</strong>
+                <span>{profile.status || `Level ${unlockedLevel}/120`}</span>
+              </div>
+            </button>
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={() => setShowProfile(true)}
+              title="Customize Profile"
+              aria-label="Customize Profile"
+            >
+              <Settings size={15} />
+            </button>
+          </div>
         </div>
       </aside>
 
@@ -383,6 +403,13 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
       </div>
 
       {showAuth && <AccountModal onClose={() => setShowAuth(false)} />}
+      {showProfile && (
+        <ProfileModal
+          username={cloudUser?.username ?? 'Guest'}
+          onClose={() => setShowProfile(false)}
+          onSave={(p) => setProfile(p)}
+        />
+      )}
     </div>
   );
 };
