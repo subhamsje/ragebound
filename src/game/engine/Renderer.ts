@@ -105,9 +105,11 @@ export class Renderer {
     ctx.fillStyle = topAccent;
     ctx.fillRect(x, y, p.w, Math.min(4, p.h));
 
-    ctx.strokeStyle = 'rgba(255,255,255,0.06)';
-    ctx.lineWidth = 1;
-    ctx.strokeRect(x + 0.5, y + 0.5, p.w - 1, p.h - 1);
+    if (p.kind === 'moving' || p.kind === 'falling') {
+      ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x + 0.5, y + 0.5, p.w - 1, p.h - 1);
+    }
   }
 
   private drawHazard(ctx: CanvasRenderingContext2D, h: HazardEntity, time: number) {
