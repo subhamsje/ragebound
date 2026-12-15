@@ -52,10 +52,7 @@ export async function sendPasswordOtp(email: string) {
   if (!cleanEmail.includes('@')) {
     throw new Error('Please enter a valid Gmail / email address.');
   }
-  const { error } = await supabase.auth.signInWithOtp({
-    email: cleanEmail,
-    options: { shouldCreateUser: false },
-  });
+  const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail);
   if (error) throw error;
 }
 
@@ -70,7 +67,7 @@ export async function verifyOtpAndResetPassword(
   const { data, error } = await supabase.auth.verifyOtp({
     email: email.trim(),
     token: otp.trim(),
-    type: 'email',
+    type: 'recovery',
   });
   if (error) throw error;
 
