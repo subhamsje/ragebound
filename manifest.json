@@ -1,0 +1,15 @@
+{
+  "name": "Digital Caffeine (DC)",
+  "short_name": "DC",
+  "start_url": "/ragebound/",
+  "display": "standalone",
+  "background_color": "#07090f",
+  "theme_color": "#07090f",
+  "icons": [
+    {
+      "src": "/ragebound/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
