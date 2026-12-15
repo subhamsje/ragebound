@@ -81,6 +81,8 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
   const [newChannelName, setNewChannelName] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [reactions, setReactions] = useState<Record<string, Record<string, number>>>({});
+  const [typingUser, setTypingUser] = useState<string | null>(null);
+  const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
   const [profile, setProfile] = useState<UserProfile>(() =>
     loadUserProfile(cloudUser?.username ?? 'Guest')
   );
@@ -140,11 +142,23 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
         return next;
       });
     });
+
+    const typingCh = supabase
+      ?.channel(`typing:${currentChannelId}`)
+      .on('broadcast', { event: 'typing' }, ({ payload }) => {
+        if (payload?.username && payload.username !== cloudUser?.username) {
+          setTypingUser(payload.username as string);
+          setTimeout(() => setTypingUser(null), 2200);
+        }
+      })
+      .subscribe();
+
     return () => {
       active = false;
       unsub();
+      if (typingCh) supabase?.removeChannel(typingCh);
     };
-  }, [currentChannelId, activeView, activeDm]);
+  }, [currentChannelId, activeView, activeDm, cloudUser?.username]);
 
   useEffect(() => {
     if (!cloudUser) {
@@ -258,8 +272,10 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
       setShowAuth(true);
       return;
     }
-    const text = draft.trim();
+    const rawText = draft.trim();
+    const text = replyTo ? `> @${replyTo.sender_username}: ${replyTo.content.slice(0, 60)}\n${rawText}` : rawText;
     setDraft('');
+    setReplyTo(null);
     const tempId = `temp-${Date.now()}`;
     const optimistic: ChatMessage = {
       id: tempId,
@@ -810,6 +826,15 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
                             <Trash2 size={12} />
                           </button>
                         )}
+                        <button
+                          type="button"
+                          className="icon-btn"
+                          style={{ width: 22, height: 22, marginLeft: 4, fontSize: 11 }}
+                          title="Reply"
+                          onClick={() => setReplyTo(m)}
+                        >
+                          ↩
+                        </button>
                       </div>
                       {isImageContent(m.content) ? (
                         <img
@@ -856,6 +881,31 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
               <div ref={messagesEndRef} />
             </div>
 
+            {typingUser && (
+              <div style={{ fontSize: 12, color: 'var(--muted)', padding: '0 16px 4px' }}>
+                <strong>{typingUser}</strong> is typing...
+              </div>
+            )}
+            {replyTo && (
+              <div
+                style={{
+                  fontSize: 12,
+                  color: 'var(--muted)',
+                  padding: '6px 16px',
+                  background: '#0b0f19',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                }}
+              >
+                <span>
+                  Replying to <strong>@{replyTo.sender_username}</strong>
+                </span>
+                <button type="button" className="icon-btn" style={{ width: 20, height: 20 }} onClick={() => setReplyTo(null)}>
+                  <X size={12} />
+                </button>
+              </div>
+            )}
             <form onSubmit={handleSend} className="chat-input-bar" style={{ position: 'relative' }}>
               {showStickers && (
                 <div className="sticker-picker">
@@ -962,7 +1012,16 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
                     : 'Sign in to chat...'
                 }
                 value={draft}
-                onChange={(e) => setDraft(e.target.value)}
+                onChange={(e) => {
+                  setDraft(e.target.value);
+                  if (cloudUser && supabase) {
+                    supabase.channel(`typing:${currentChannelId}`).send({
+                      type: 'broadcast',
+                      event: 'typing',
+                      payload: { username: cloudUser.username },
+                    });
+                  }
+                }}
                 className="chat-input"
               />
               <button type="submit" className="chat-send-btn" aria-label="Send">
@@ -970,6 +1029,44 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
               </button>
             </form>
           </div>
+        )}
+        {activeView === 'dms' && activeDm && (
+          <aside className="dm-profile-panel">
+            <div style={{ height: 64, background: '#312e81' }} />
+            <div style={{ padding: '0 16px 16px' }}>
+              <div
+                style={{
+                  width: 56,
+                  height: 56,
+                  borderRadius: '50%',
+                  background: '#6366f1',
+                  color: '#fff',
+                  fontWeight: 800,
+                  fontSize: 22,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  border: '4px solid #060911',
+                  marginTop: -28,
+                }}
+              >
+                {activeDm.friend_username[0]?.toUpperCase() ?? '?'}
+              </div>
+              <h3 style={{ marginTop: 8, fontSize: 17 }}>{activeDm.friend_username}</h3>
+              <p style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>
+                Direct Message • Digital Caffeine
+              </p>
+              <button
+                type="button"
+                className="btn-primary"
+                style={{ width: '100%', marginTop: 14, padding: '8px 12px', fontSize: 13 }}
+                onClick={() => setActiveView('game')}
+              >
+                <Gamepad2 size={15} />
+                <span>Challenge in RAGEBOUND</span>
+              </button>
+            </div>
+          </aside>
         )}
       </div>
 
