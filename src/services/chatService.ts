@@ -215,3 +215,48 @@ export async function toggleMessageReaction(
       .insert({ message_id: messageId, user_id: userId, emoji });
   }
 }
+
+export interface NotificationRecord {
+  id: string;
+  recipient_id: string;
+  type: string;
+  title: string;
+  body: string;
+  is_read: boolean;
+  created_at: string;
+}
+
+export async function fetchNotifications(userId: string): Promise<NotificationRecord[]> {
+  if (!supabase) return [];
+  const { data } = await supabase
+    .from('notifications')
+    .select('*')
+    .eq('recipient_id', userId)
+    .order('created_at', { ascending: false })
+    .limit(30);
+  return (data as NotificationRecord[]) ?? [];
+}
+
+export async function createNotification(
+  recipientId: string,
+  type: string,
+  title: string,
+  body = ''
+): Promise<void> {
+  if (!supabase) return;
+  await supabase.from('notifications').insert({
+    recipient_id: recipientId,
+    type,
+    title,
+    body,
+  });
+}
+
+export async function markAllNotificationsRead(userId: string): Promise<void> {
+  if (!supabase) return;
+  await supabase
+    .from('notifications')
+    .update({ is_read: true })
+    .eq('recipient_id', userId)
+    .eq('is_read', false);
+}

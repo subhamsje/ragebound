@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  Bell,
   Gamepad2,
   Hash,
   ImagePlus,
@@ -17,11 +18,14 @@ import {
 } from 'lucide-react';
 import { useGameStore } from '../store/gameStore';
 import {
+  createNotification,
   fetchFriendRequests,
   fetchMessages,
+  fetchNotifications,
   fetchReactionsForMessages,
   findUserByUsername,
   getDmChannelId,
+  markAllNotificationsRead,
   respondToFriendRequest,
   sendFriendRequest,
   sendMessage,
@@ -30,6 +34,7 @@ import {
   type ChatMessage,
   type FriendEntry,
   type FriendRequest,
+  type NotificationRecord,
 } from '../services/chatService';
 import { supabase } from '../lib/supabase';
 import { AccountModal } from './AccountModal';
@@ -88,6 +93,8 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
   const [reactions, setReactions] = useState<Record<string, Record<string, number>>>({});
   const [typingUser, setTypingUser] = useState<string | null>(null);
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
+  const [notifications, setNotifications] = useState<NotificationRecord[]>([]);
+  const [showNotifs, setShowNotifs] = useState(false);
   const [profile, setProfile] = useState<UserProfile>(() =>
     loadUserProfile(cloudUser?.username ?? 'Guest')
   );
@@ -182,6 +189,7 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
 
     loadFriends();
     fetchUserServers(cloudUser.id).then(setCustomServers);
+    fetchNotifications(cloudUser.id).then(setNotifications);
 
     if (!supabase) return;
     const ch = supabase
@@ -338,6 +346,11 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
     if (ok) {
       setFriendInfo(`Friend request sent to ${found.friend_username}!`);
       setFriendInput('');
+      createNotification(
+        found.friend_id,
+        'friend_request',
+        `Friend request from ${cloudUser.username}`
+      );
     } else {
       setFriendError('Could not send request.');
     }
@@ -352,6 +365,13 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
           ? prev
           : [...prev, { friend_id: req.sender_id, friend_username: req.sender_username }]
       );
+      if (cloudUser) {
+        createNotification(
+          req.sender_id,
+          'friend_accept',
+          `${cloudUser.username} accepted your friend request!`
+        );
+      }
     }
   };
 
@@ -778,6 +798,28 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
                 </div>
                 <button
                   type="button"
+                  className="icon-btn"
+                  style={{ position: 'relative' }}
+                  title="Notifications"
+                  onClick={() => setShowNotifs((v) => !v)}
+                >
+                  <Bell size={16} />
+                  {notifications.some((n) => !n.is_read) && (
+                    <span
+                      style={{
+                        position: 'absolute',
+                        top: 4,
+                        right: 4,
+                        width: 7,
+                        height: 7,
+                        borderRadius: '50%',
+                        background: 'var(--danger)',
+                      }}
+                    />
+                  )}
+                </button>
+                <button
+                  type="button"
                   className="btn-primary"
                   style={{ padding: '7px 12px', fontSize: 13 }}
                   onClick={() => setActiveView('game')}
@@ -1110,6 +1152,49 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
           onClose={() => setShowProfile(false)}
           onSave={(p) => setProfile(p)}
         />
+      )}
+      {showNotifs && (
+        <div className="overlay-backdrop" role="dialog" aria-modal="true">
+          <div className="overlay-card" style={{ textAlign: 'left' }}>
+            <div className="screen-header">
+              <h2>Notifications</h2>
+              <button type="button" className="icon-btn" onClick={() => setShowNotifs(false)}>
+                <X size={18} />
+              </button>
+            </div>
+            {notifications.length === 0 ? (
+              <p style={{ fontSize: 13, color: 'var(--muted)' }}>No notifications yet.</p>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 260, overflowY: 'auto' }}>
+                {notifications.map((n) => (
+                  <div
+                    key={n.id}
+                    style={{
+                      padding: '8px 10px',
+                      borderRadius: 8,
+                      background: n.is_read ? '#0b101d' : 'rgba(99,102,241,0.14)',
+                      fontSize: 13,
+                    }}
+                  >
+                    <strong>{n.title}</strong>
+                  </div>
+                ))}
+              </div>
+            )}
+            {cloudUser && notifications.some((n) => !n.is_read) && (
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={async () => {
+                  await markAllNotificationsRead(cloudUser.id);
+                  setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
+                }}
+              >
+                Mark All Read
+              </button>
+            )}
+          </div>
+        </div>
       )}
       {showServerModal && cloudUser && (
         <div className="overlay-backdrop" role="dialog" aria-modal="true">
