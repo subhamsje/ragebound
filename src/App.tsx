@@ -6,6 +6,7 @@ import { LevelSelector } from './components/LevelSelector';
 import { SettingsMenu } from './components/SettingsMenu';
 import { GameHUD } from './components/GameHUD';
 import { GameCanvas } from './components/GameCanvas';
+import { MobileLandscapePrompt } from './components/MobileLandscapePrompt';
 
 export function App() {
   const screen = useGameStore((s) => s.screen);
@@ -40,6 +41,7 @@ export function App() {
 
   return (
     <div className="game-shell">
+      <MobileLandscapePrompt />
       <GameHUD onRestart={handleRestart} />
       <main className="game-stage">
         <GameCanvas restartSignal={restartSignal} />

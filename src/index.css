@@ -527,3 +527,47 @@ button {
   flex-direction: column;
   gap: 10px;
 }
+
+/* Mobile Landscape & Fullscreen Prompt */
+.rotate-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 11, 16, 0.92);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 50;
+}
+
+.rotate-card {
+  width: 100%;
+  max-width: 340px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 26px 22px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.rotate-icon {
+  color: var(--accent);
+  display: flex;
+  justify-content: center;
+  animation: rotateHint 1.8s ease-in-out infinite;
+}
+
+@keyframes rotateHint {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-90deg); }
+}
+
+.rotate-card p {
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.45;
+}
