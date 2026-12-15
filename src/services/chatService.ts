@@ -277,3 +277,13 @@ export async function blockUser(blockerId: string, blockedId: string): Promise<b
     .upsert({ blocker_id: blockerId, blocked_id: blockedId }, { onConflict: 'blocker_id,blocked_id' });
   return !error;
 }
+
+export async function unblockUser(blockerId: string, blockedId: string): Promise<boolean> {
+  if (!supabase) return false;
+  const { error } = await supabase
+    .from('blocked_users')
+    .delete()
+    .eq('blocker_id', blockerId)
+    .eq('blocked_id', blockedId);
+  return !error;
+}

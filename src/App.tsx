@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { ArrowRight, Home, Play, RotateCcw, Trophy } from 'lucide-react';
 import { useGameStore } from './store/gameStore';
 import { supabase } from './lib/supabase';
@@ -7,9 +7,12 @@ import { MainMenu } from './components/MainMenu';
 import { LevelSelector } from './components/LevelSelector';
 import { SettingsMenu } from './components/SettingsMenu';
 import { GameHUD } from './components/GameHUD';
-import { GameCanvas } from './components/GameCanvas';
 import { MobileLandscapePrompt } from './components/MobileLandscapePrompt';
 import { DiscordShell } from './components/DiscordShell';
+
+const GameCanvas = lazy(() =>
+  import('./components/GameCanvas').then((m) => ({ default: m.GameCanvas }))
+);
 
 export function App() {
   const screen = useGameStore((s) => s.screen);
@@ -74,7 +77,9 @@ export function App() {
       <MobileLandscapePrompt />
       <GameHUD onRestart={handleRestart} />
       <main className="game-stage">
-        <GameCanvas restartSignal={restartSignal} />
+        <Suspense fallback={<div className="chat-empty">Loading RAGEBOUND...</div>}>
+          <GameCanvas restartSignal={restartSignal} />
+        </Suspense>
 
         {isPaused && !isLevelComplete && (
           <div className="overlay-backdrop">
