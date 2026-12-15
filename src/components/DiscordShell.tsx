@@ -28,6 +28,7 @@ import {
   type FriendRequest,
 } from '../services/chatService';
 import { AccountModal } from './AccountModal';
+import { MobileLandscapePrompt } from './MobileLandscapePrompt';
 import { loadUserProfile, ProfileModal, type UserProfile } from './ProfileModal';
 
 interface DiscordShellProps {
@@ -413,7 +414,10 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
       {/* Main Content Area */}
       <div className="discord-main">
         {activeView === 'game' ? (
-          <div className="embedded-game-wrap">{children}</div>
+          <div className="embedded-game-wrap">
+            <MobileLandscapePrompt />
+            {children}
+          </div>
         ) : activeView === 'dms' && !activeDm ? (
           <div className="chat-container">
             <header className="chat-header">
