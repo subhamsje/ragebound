@@ -16,7 +16,7 @@ export const MainMenu: React.FC = () => {
       <div className="menu-card">
         <div className="logo-badge">120 LEVELS OF PURE DECEPTION</div>
         <h1 className="game-logo">
-          LEVEL<span>DEVIL</span>
+          RAGE<span>BOUND</span>
         </h1>
         <p className="menu-tagline">
           Nothing is fair. Everything is a trap. Trust no platform.
