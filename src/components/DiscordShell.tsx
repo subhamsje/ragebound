@@ -13,13 +13,17 @@ import {
 } from 'lucide-react';
 import { useGameStore } from '../store/gameStore';
 import {
+  fetchFriendRequests,
   fetchMessages,
   findUserByUsername,
   getDmChannelId,
+  respondToFriendRequest,
+  sendFriendRequest,
   sendMessage,
   subscribeToChannel,
   type ChatMessage,
   type FriendEntry,
+  type FriendRequest,
 } from '../services/chatService';
 import { AccountModal } from './AccountModal';
 import { loadUserProfile, ProfileModal, type UserProfile } from './ProfileModal';
@@ -41,16 +45,11 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
   const [activeView, setActiveView] = useState<'dms' | 'server' | 'game'>('server');
   const [activeChannel, setActiveChannel] = useState<string>('general');
   const [activeDm, setActiveDm] = useState<FriendEntry | null>(null);
-  const [friends, setFriends] = useState<FriendEntry[]>(() => {
-    try {
-      const raw = localStorage.getItem('ragebound_friends');
-      return raw ? (JSON.parse(raw) as FriendEntry[]) : [];
-    } catch {
-      return [];
-    }
-  });
+  const [friends, setFriends] = useState<FriendEntry[]>([]);
+  const [incomingRequests, setIncomingRequests] = useState<FriendRequest[]>([]);
   const [friendInput, setFriendInput] = useState('');
   const [friendError, setFriendError] = useState<string | null>(null);
+  const [friendInfo, setFriendInfo] = useState<string | null>(null);
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState('');
@@ -93,6 +92,18 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
   }, [currentChannelId, activeView]);
 
   useEffect(() => {
+    if (!cloudUser) {
+      setFriends([]);
+      setIncomingRequests([]);
+      return;
+    }
+    fetchFriendRequests(cloudUser.id).then(({ incoming, friends: list }) => {
+      setIncomingRequests(incoming);
+      setFriends(list);
+    });
+  }, [cloudUser]);
+
+  useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
@@ -127,6 +138,7 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
   const handleAddFriend = async (e: React.FormEvent) => {
     e.preventDefault();
     setFriendError(null);
+    setFriendInfo(null);
     if (!friendInput.trim()) return;
     if (!cloudUser) {
       setShowAuth(true);
@@ -141,15 +153,30 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
       setFriendError("That's you!");
       return;
     }
-    if (!friends.some((f) => f.friend_id === found.friend_id)) {
-      const next = [...friends, found];
-      setFriends(next);
-      localStorage.setItem('ragebound_friends', JSON.stringify(next));
+    const ok = await sendFriendRequest(
+      cloudUser.id,
+      cloudUser.username,
+      found.friend_id,
+      found.friend_username
+    );
+    if (ok) {
+      setFriendInfo(`Friend request sent to ${found.friend_username}!`);
+      setFriendInput('');
+    } else {
+      setFriendError('Could not send request.');
     }
-    setFriendInput('');
-    setActiveDm(found);
-    setActiveView('dms');
-    setMobileSidebarOpen(false);
+  };
+
+  const handleRespondRequest = async (req: FriendRequest, accept: boolean) => {
+    await respondToFriendRequest(req.id, accept ? 'accepted' : 'declined');
+    setIncomingRequests((prev) => prev.filter((r) => r.id !== req.id));
+    if (accept) {
+      setFriends((prev) =>
+        prev.some((f) => f.friend_id === req.sender_id)
+          ? prev
+          : [...prev, { friend_id: req.sender_id, friend_username: req.sender_username }]
+      );
+    }
   };
 
   return (
@@ -363,6 +390,48 @@ export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
                   </button>
                 </form>
                 {friendError && <div className="friend-error">{friendError}</div>}
+                {friendInfo && (
+                  <div style={{ fontSize: 12, color: 'var(--success)' }}>{friendInfo}</div>
+                )}
+
+                {incomingRequests.length > 0 && (
+                  <>
+                    <h3 style={{ fontSize: 13, color: 'var(--accent)', marginTop: 8 }}>
+                      PENDING REQUESTS — {incomingRequests.length}
+                    </h3>
+                    {incomingRequests.map((req) => (
+                      <div
+                        key={req.id}
+                        className="channel-item"
+                        style={{
+                          background: '#131826',
+                          padding: '10px 14px',
+                          justifyContent: 'space-between',
+                        }}
+                      >
+                        <strong style={{ color: 'var(--text)' }}>{req.sender_username}</strong>
+                        <div style={{ display: 'flex', gap: 6 }}>
+                          <button
+                            type="button"
+                            className="btn-primary"
+                            style={{ padding: '5px 10px', fontSize: 12 }}
+                            onClick={() => handleRespondRequest(req, true)}
+                          >
+                            Accept
+                          </button>
+                          <button
+                            type="button"
+                            className="btn-secondary"
+                            style={{ padding: '5px 10px', fontSize: 12 }}
+                            onClick={() => handleRespondRequest(req, false)}
+                          >
+                            Decline
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </>
+                )}
 
                 <h3 style={{ fontSize: 13, color: 'var(--muted)', marginTop: 8 }}>
                   ALL FRIENDS — {friends.length}

@@ -92,3 +92,77 @@ export async function findUserByUsername(
   if (error || !data) return null;
   return { friend_id: data.user_id, friend_username: data.username };
 }
+
+export interface FriendRequest {
+  id: string;
+  sender_id: string;
+  sender_username: string;
+  receiver_id: string;
+  receiver_username: string;
+  status: 'pending' | 'accepted' | 'declined';
+}
+
+export async function sendFriendRequest(
+  senderId: string,
+  senderUsername: string,
+  receiverId: string,
+  receiverUsername: string
+): Promise<boolean> {
+  if (!supabase) return false;
+  const { error } = await supabase.from('friend_requests').insert({
+    sender_id: senderId,
+    sender_username: senderUsername,
+    receiver_id: receiverId,
+    receiver_username: receiverUsername,
+    status: 'pending',
+  });
+  return !error;
+}
+
+export async function fetchFriendRequests(userId: string): Promise<{
+  incoming: FriendRequest[];
+  friends: FriendEntry[];
+}> {
+  if (!supabase) return { incoming: [], friends: [] };
+  const { data, error } = await supabase
+    .from('friend_requests')
+    .select('*')
+    .or(`sender_id.eq.${userId},receiver_id.eq.${userId}`);
+
+  if (error || !data) return { incoming: [], friends: [] };
+  const rows = data as FriendRequest[];
+
+  const incoming = rows.filter(
+    (r) => r.receiver_id === userId && r.status === 'pending'
+  );
+
+  const friendsMap = new Map<string, FriendEntry>();
+  for (const r of rows) {
+    if (r.status !== 'accepted') continue;
+    if (r.sender_id === userId) {
+      friendsMap.set(r.receiver_id, {
+        friend_id: r.receiver_id,
+        friend_username: r.receiver_username,
+      });
+    } else {
+      friendsMap.set(r.sender_id, {
+        friend_id: r.sender_id,
+        friend_username: r.sender_username,
+      });
+    }
+  }
+
+  return { incoming, friends: Array.from(friendsMap.values()) };
+}
+
+export async function respondToFriendRequest(
+  requestId: string,
+  status: 'accepted' | 'declined'
+): Promise<boolean> {
+  if (!supabase) return false;
+  const { error } = await supabase
+    .from('friend_requests')
+    .update({ status })
+    .eq('id', requestId);
+  return !error;
+}
