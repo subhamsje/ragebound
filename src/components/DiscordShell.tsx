@@ -1,0 +1,340 @@
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  Gamepad2,
+  Hash,
+  Menu,
+  MessageSquare,
+  Send,
+  UserPlus,
+  Users,
+  X,
+} from 'lucide-react';
+import { useGameStore } from '../store/gameStore';
+import {
+  fetchMessages,
+  findUserByUsername,
+  getDmChannelId,
+  sendMessage,
+  subscribeToChannel,
+  type ChatMessage,
+  type FriendEntry,
+} from '../services/chatService';
+import { AccountModal } from './AccountModal';
+
+interface DiscordShellProps {
+  children: React.ReactNode;
+}
+
+const PUBLIC_CHANNELS = [
+  { id: 'general', name: 'general', desc: 'Hangout & chat with everyone' },
+  { id: 'level-tips', name: 'level-tips', desc: 'Share strategies for tough levels' },
+  { id: 'rage-quit', name: 'rage-quit', desc: 'Vent about your worst deaths' },
+];
+
+export const DiscordShell: React.FC<DiscordShellProps> = ({ children }) => {
+  const cloudUser = useGameStore((s) => s.cloudUser);
+  const unlockedLevel = useGameStore((s) => s.unlockedLevel);
+
+  const [activeView, setActiveView] = useState<'chat' | 'game'>('chat');
+  const [activeChannel, setActiveChannel] = useState<string>('general');
+  const [activeDm, setActiveDm] = useState<FriendEntry | null>(null);
+  const [friends, setFriends] = useState<FriendEntry[]>(() => {
+    try {
+      const raw = localStorage.getItem('ragebound_friends');
+      return raw ? (JSON.parse(raw) as FriendEntry[]) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [friendInput, setFriendInput] = useState('');
+  const [friendError, setFriendError] = useState<string | null>(null);
+
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [draft, setDraft] = useState('');
+  const [showAuth, setShowAuth] = useState(false);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+
+  const messagesEndRef = useRef<HTMLDivElement | null>(null);
+
+  const currentChannelId = activeDm && cloudUser
+    ? getDmChannelId(cloudUser.id, activeDm.friend_id)
+    : activeChannel;
+
+  useEffect(() => {
+    if (activeView !== 'chat') return;
+    let active = true;
+    fetchMessages(currentChannelId).then((msgs) => {
+      if (active) setMessages(msgs);
+    });
+    const unsub = subscribeToChannel(currentChannelId, (newMsg) => {
+      setMessages((prev) =>
+        prev.some((m) => m.id === newMsg.id) ? prev : [...prev, newMsg]
+      );
+    });
+    return () => {
+      active = false;
+      unsub();
+    };
+  }, [currentChannelId, activeView]);
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages]);
+
+  const handleSend = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!draft.trim()) return;
+    if (!cloudUser) {
+      setShowAuth(true);
+      return;
+    }
+    const text = draft;
+    setDraft('');
+    await sendMessage(currentChannelId, cloudUser.id, cloudUser.username, text);
+  };
+
+  const handleAddFriend = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFriendError(null);
+    if (!friendInput.trim()) return;
+    if (!cloudUser) {
+      setShowAuth(true);
+      return;
+    }
+    const found = await findUserByUsername(friendInput);
+    if (!found) {
+      setFriendError('User not found.');
+      return;
+    }
+    if (found.friend_id === cloudUser.id) {
+      setFriendError("That's you!");
+      return;
+    }
+    if (!friends.some((f) => f.friend_id === found.friend_id)) {
+      const next = [...friends, found];
+      setFriends(next);
+      localStorage.setItem('ragebound_friends', JSON.stringify(next));
+    }
+    setFriendInput('');
+    setActiveDm(found);
+    setActiveView('chat');
+    setMobileSidebarOpen(false);
+  };
+
+  return (
+    <div className="discord-layout">
+      {/* Left Server Rail */}
+      <nav className="server-rail" aria-label="Servers">
+        <button
+          type="button"
+          className={`rail-btn ${activeView === 'chat' ? 'active' : ''}`}
+          onClick={() => setActiveView('chat')}
+          title="Community & DMs"
+        >
+          <MessageSquare size={22} />
+        </button>
+
+        <div className="rail-divider" />
+
+        <button
+          type="button"
+          className={`rail-btn rail-game ${activeView === 'game' ? 'active' : ''}`}
+          onClick={() => setActiveView('game')}
+          title="Play RAGEBOUND"
+        >
+          <Gamepad2 size={24} />
+        </button>
+      </nav>
+
+      {/* Channels & Friends Sidebar */}
+      <aside className={`channel-sidebar ${mobileSidebarOpen ? 'open' : ''}`}>
+        <div className="sidebar-header">
+          <span>RAGEBOUND HUB</span>
+          <button
+            type="button"
+            className="icon-btn mobile-only-btn"
+            onClick={() => setMobileSidebarOpen(false)}
+          >
+            <X size={16} />
+          </button>
+        </div>
+
+        <div className="sidebar-scroll">
+          <div className="sidebar-section-label">TEXT CHANNELS</div>
+          {PUBLIC_CHANNELS.map((ch) => (
+            <button
+              key={ch.id}
+              type="button"
+              className={`channel-item ${
+                activeView === 'chat' && !activeDm && activeChannel === ch.id ? 'active' : ''
+              }`}
+              onClick={() => {
+                setActiveDm(null);
+                setActiveChannel(ch.id);
+                setActiveView('chat');
+                setMobileSidebarOpen(false);
+              }}
+            >
+              <Hash size={16} />
+              <span>{ch.name}</span>
+            </button>
+          ))}
+
+          <div className="sidebar-section-label" style={{ marginTop: 16 }}>
+            ADD FRIEND BY USERNAME
+          </div>
+          <form onSubmit={handleAddFriend} className="add-friend-form">
+            <input
+              type="text"
+              placeholder="Enter username..."
+              value={friendInput}
+              onChange={(e) => setFriendInput(e.target.value)}
+              className="friend-input"
+            />
+            <button type="submit" className="friend-add-btn" title="Add Friend">
+              <UserPlus size={15} />
+            </button>
+          </form>
+          {friendError && <div className="friend-error">{friendError}</div>}
+
+          <div className="sidebar-section-label" style={{ marginTop: 14 }}>
+            DIRECT MESSAGES
+          </div>
+          {friends.length === 0 ? (
+            <div className="empty-friends">No friends added yet.</div>
+          ) : (
+            friends.map((f) => (
+              <button
+                key={f.friend_id}
+                type="button"
+                className={`channel-item ${
+                  activeView === 'chat' && activeDm?.friend_id === f.friend_id ? 'active' : ''
+                }`}
+                onClick={() => {
+                  setActiveDm(f);
+                  setActiveView('chat');
+                  setMobileSidebarOpen(false);
+                }}
+              >
+                <Users size={15} />
+                <span>{f.friend_username}</span>
+              </button>
+            ))
+          )}
+        </div>
+
+        {/* Play Game CTA + User Bar */}
+        <div className="sidebar-footer">
+          <button
+            type="button"
+            className="btn-primary"
+            style={{ width: '100%', padding: '10px 12px', fontSize: 13 }}
+            onClick={() => {
+              setActiveView('game');
+              setMobileSidebarOpen(false);
+            }}
+          >
+            <Gamepad2 size={16} />
+            <span>Play RAGEBOUND</span>
+          </button>
+
+          <button
+            type="button"
+            className="user-bar"
+            onClick={() => setShowAuth(true)}
+          >
+            <div className="user-avatar">
+              {(cloudUser?.username?.[0] ?? '?').toUpperCase()}
+            </div>
+            <div className="user-meta">
+              <strong>{cloudUser ? cloudUser.username : 'Guest (Sign In)'}</strong>
+              <span>Level {unlockedLevel}/120</span>
+            </div>
+          </button>
+        </div>
+      </aside>
+
+      {/* Main Content Area */}
+      <div className="discord-main">
+        {activeView === 'game' ? (
+          <div className="embedded-game-wrap">{children}</div>
+        ) : (
+          <div className="chat-container">
+            <header className="chat-header">
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <button
+                  type="button"
+                  className="icon-btn mobile-only-btn"
+                  onClick={() => setMobileSidebarOpen(true)}
+                >
+                  <Menu size={18} />
+                </button>
+                {activeDm ? <Users size={18} /> : <Hash size={18} />}
+                <strong>{activeDm ? activeDm.friend_username : activeChannel}</strong>
+              </div>
+              <button
+                type="button"
+                className="btn-primary"
+                style={{ padding: '7px 12px', fontSize: 13 }}
+                onClick={() => setActiveView('game')}
+              >
+                <Gamepad2 size={15} />
+                <span>Play Game</span>
+              </button>
+            </header>
+
+            <div className="chat-messages">
+              {messages.length === 0 ? (
+                <div className="chat-empty">
+                  Welcome to{' '}
+                  <strong>{activeDm ? `@${activeDm.friend_username}` : `#${activeChannel}`}</strong>!
+                  Say hello or challenge someone to beat Level {unlockedLevel}.
+                </div>
+              ) : (
+                messages.map((m) => (
+                  <div key={m.id} className="chat-msg">
+                    <div className="msg-avatar">
+                      {m.sender_username[0]?.toUpperCase() ?? '?'}
+                    </div>
+                    <div className="msg-body">
+                      <div className="msg-meta">
+                        <strong>{m.sender_username}</strong>
+                        <span>
+                          {new Date(m.created_at).toLocaleTimeString([], {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })}
+                        </span>
+                      </div>
+                      <p>{m.content}</p>
+                    </div>
+                  </div>
+                ))
+              )}
+              <div ref={messagesEndRef} />
+            </div>
+
+            <form onSubmit={handleSend} className="chat-input-bar">
+              <input
+                type="text"
+                placeholder={
+                  cloudUser
+                    ? `Message ${activeDm ? `@${activeDm.friend_username}` : `#${activeChannel}`}`
+                    : 'Sign in to chat...'
+                }
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                className="chat-input"
+              />
+              <button type="submit" className="chat-send-btn" aria-label="Send">
+                <Send size={18} />
+              </button>
+            </form>
+          </div>
+        )}
+      </div>
+
+      {showAuth && <AccountModal onClose={() => setShowAuth(false)} />}
+    </div>
+  );
+};

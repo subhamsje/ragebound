@@ -22,3 +22,25 @@ create policy "Users can insert own progress"
 create policy "Users can update own progress"
   on public.player_progress for update
   using (auth.uid() = user_id);
+
+-- Real-time Discord-style chat messages
+create table if not exists public.chat_messages (
+  id uuid primary key default gen_random_uuid(),
+  channel_id text not null,
+  sender_id uuid not null references auth.users(id) on delete cascade,
+  sender_username text not null,
+  content text not null,
+  created_at timestamptz not null default now()
+);
+
+alter table public.chat_messages enable row level security;
+
+create policy "Anyone can read chat messages"
+  on public.chat_messages for select
+  using (true);
+
+create policy "Authenticated users can send chat messages"
+  on public.chat_messages for insert
+  with check (auth.uid() = sender_id);
+
+alter publication supabase_realtime add table public.chat_messages;

@@ -7,6 +7,7 @@ import { SettingsMenu } from './components/SettingsMenu';
 import { GameHUD } from './components/GameHUD';
 import { GameCanvas } from './components/GameCanvas';
 import { MobileLandscapePrompt } from './components/MobileLandscapePrompt';
+import { DiscordShell } from './components/DiscordShell';
 
 export function App() {
   const screen = useGameStore((s) => s.screen);
@@ -28,19 +29,32 @@ export function App() {
   };
 
   if (screen === 'menu') {
-    return <MainMenu />;
+    return (
+      <DiscordShell>
+        <MainMenu />
+      </DiscordShell>
+    );
   }
 
   if (screen === 'levels') {
-    return <LevelSelector />;
+    return (
+      <DiscordShell>
+        <LevelSelector />
+      </DiscordShell>
+    );
   }
 
   if (screen === 'settings') {
-    return <SettingsMenu />;
+    return (
+      <DiscordShell>
+        <SettingsMenu />
+      </DiscordShell>
+    );
   }
 
   return (
-    <div className="game-shell">
+    <DiscordShell>
+      <div className="game-shell">
       <MobileLandscapePrompt />
       <GameHUD onRestart={handleRestart} />
       <main className="game-stage">
@@ -138,6 +152,7 @@ export function App() {
         )}
       </main>
     </div>
+    </DiscordShell>
   );
 }
 
